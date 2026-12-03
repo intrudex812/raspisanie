@@ -24,6 +24,15 @@
     --accent-border: rgba(52, 211, 153, 0.42);
   }
 
+  body.mode-next {
+    --orb-1: rgba(129, 140, 248, 0.44);
+    --orb-2: rgba(56, 189, 248, 0.34);
+    --orb-3: rgba(167, 139, 250, 0.28);
+    --accent: #818cf8;
+    --accent-soft: rgba(129, 140, 248, 0.17);
+    --accent-border: rgba(129, 140, 248, 0.42);
+  }
+
   body.mode-idle {
     --orb-1: rgba(139, 92, 246, 0.36);
     --orb-2: rgba(59, 130, 246, 0.28);
@@ -62,7 +71,6 @@
     isolation: isolate;
   }
 
-  /* Анимированный aurora-фон */
   .bg-canvas {
     position: absolute;
     inset: -25%;
@@ -122,7 +130,6 @@
     100% { transform: translate(-14%, 14%) scale(1.15); }
   }
 
-  /* Стеклянный слой с диагональным бликом */
   .glass-layer {
     position: relative;
     z-index: 1;
@@ -160,11 +167,12 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.11);
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     color: #e2e8f0;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .sync-dot {
@@ -272,6 +280,11 @@
     filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.45));
   }
 
+  body.mode-next .ring-fg {
+    stroke: url(#ringGradNext);
+    filter: drop-shadow(0 0 5px rgba(129, 140, 248, 0.45));
+  }
+
   .ring-center {
     position: absolute;
     inset: 0;
@@ -290,13 +303,18 @@
     color: #f8fafc;
   }
 
+  .ring-num.is-time {
+    font-size: 11.5px;
+    letter-spacing: -0.03em;
+  }
+
   .ring-unit {
-    font-size: 7.5px;
+    font-size: 7px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #94a3b8;
-    margin-top: 1px;
+    margin-top: 1.5px;
   }
 
   .next-info {
@@ -321,7 +339,6 @@
     text-overflow: ellipsis;
   }
 
-  /* Правая колонка со стеклянным списком пар */
   .right {
     display: flex;
     flex-direction: column;
@@ -459,6 +476,10 @@
                 <stop offset="0%" stop-color="#34d399"/>
                 <stop offset="100%" stop-color="#2dd4bf"/>
               </linearGradient>
+              <linearGradient id="ringGradNext" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
             </defs>
             <circle class="ring-bg" cx="24" cy="24" r="20"></circle>
             <circle class="ring-fg" id="ringFg" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="0"></circle>
@@ -507,6 +528,12 @@ function toMin(hhmm) {
   return h * 60 + m;
 }
 
+function hasSubject(item) {
+  if (!item || !item.subject) return false;
+  const s = String(item.subject).trim();
+  return s !== "" && s !== "—" && s !== "-" && s.toLowerCase() !== "нет";
+}
+
 function shortName(subj) {
   if (!subj || subj === "—" || subj === "-") return "—";
   let s = subj.trim();
@@ -532,16 +559,30 @@ function shortName(subj) {
 }
 
 function fmtItem(item) {
-  if (!item || !item.subject || item.subject === "—" || item.subject === "-") return "—";
+  if (!hasSubject(item)) return "—";
   const name = shortName(item.subject);
   return item.room ? `${name} (${item.room})` : name;
 }
 
-function setRing(remain, total) {
+function pairPrefix(pairNum) {
+  return pairNum === 2 ? `Ко ${pairNum}-й паре` : `К ${pairNum}-й паре`;
+}
+
+function setRing(remain, total, timeStr = null, unitStr = "мин") {
   const circ = 125.66;
   const fg = document.getElementById("ringFg");
   const num = document.getElementById("ringNum");
   const unit = document.getElementById("ringUnit");
+
+  if (timeStr) {
+    fg.style.strokeDashoffset = 0;
+    num.textContent = timeStr;
+    num.classList.add("is-time");
+    unit.textContent = unitStr;
+    return;
+  }
+
+  num.classList.remove("is-time");
   if (remain === null || total <= 0) {
     fg.style.strokeDashoffset = circ;
     num.textContent = "—";
@@ -551,63 +592,58 @@ function setRing(remain, total) {
   const ratio = Math.max(0, Math.min(1, remain / total));
   fg.style.strokeDashoffset = circ * (1 - ratio);
   num.textContent = remain;
-  unit.textContent = "мин";
+  unit.textContent = unitStr;
+}
+
+function getDayInfo(dayKey) {
+  const dayList = (scheduleData && scheduleData.days && scheduleData.days[dayKey]) || [];
+  const byPair = {};
+  for (const item of dayList) byPair[item.num] = item;
+  const activeSlots = BELL_SLOTS.filter(s => hasSubject(byPair[s.pair]));
+  return { byPair, activeSlots };
 }
 
 function render() {
   const now = new Date();
   const dow = now.getDay();
-  const dayKey = DAY_KEYS[dow];
-  document.getElementById("dayName").textContent = DAY_NAMES[dow];
-
-  const dayList = (scheduleData && scheduleData.days && scheduleData.days[dayKey]) || [];
-  const byPair = {};
-  for (const item of dayList) byPair[item.num] = item;
-
-  const maxPair = Math.max(4, ...Object.keys(byPair).map(Number));
-  const rightEl = document.getElementById("rightList");
-  rightEl.innerHTML = "";
-
+  const todayKey = DAY_KEYS[dow];
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
-  const activeSlots = BELL_SLOTS.filter(s => {
-    const it = byPair[s.pair];
-    return it && it.subject && it.subject !== "—" && it.subject !== "-";
-  });
+  const todayInfo = getDayInfo(todayKey);
 
   let state = "done";
   let currentSlot = null;
   let nextSlot = null;
   let prevSlot = null;
 
-  if (dow === 0 || activeSlots.length === 0) {
+  if (dow === 0 || todayInfo.activeSlots.length === 0) {
     state = "weekend";
   } else {
-    const firstStart = toMin(activeSlots[0].start);
-    const lastEnd = toMin(activeSlots[activeSlots.length - 1].end);
+    const firstStart = toMin(todayInfo.activeSlots[0].start);
+    const lastEnd = toMin(todayInfo.activeSlots[todayInfo.activeSlots.length - 1].end);
 
     if (nowMin < firstStart) {
       state = "before";
-      nextSlot = activeSlots[0];
+      nextSlot = todayInfo.activeSlots[0];
     } else if (nowMin >= lastEnd) {
       state = "done";
     } else {
-      for (let i = 0; i < activeSlots.length; i++) {
-        const s = activeSlots[i];
+      for (let i = 0; i < todayInfo.activeSlots.length; i++) {
+        const s = todayInfo.activeSlots[i];
         const st = toMin(s.start);
         const en = toMin(s.end);
         if (nowMin >= st && nowMin < en) {
           state = "lesson";
           currentSlot = s;
-          nextSlot = activeSlots[i + 1] || null;
+          nextSlot = todayInfo.activeSlots[i + 1] || null;
           break;
         }
-        if (i + 1 < activeSlots.length) {
-          const nextSt = toMin(activeSlots[i + 1].start);
+        if (i + 1 < todayInfo.activeSlots.length) {
+          const nextSt = toMin(todayInfo.activeSlots[i + 1].start);
           if (nowMin >= en && nowMin < nextSt) {
             state = "break";
             prevSlot = s;
-            nextSlot = activeSlots[i + 1];
+            nextSlot = todayInfo.activeSlots[i + 1];
             break;
           }
         }
@@ -615,9 +651,36 @@ function render() {
     }
   }
 
+  // Если пары на сегодня закончились или сегодня выходной — ищем следующий учебный день
+  let displayDow = dow;
+  let displayInfo = todayInfo;
+  let nextDayOffset = 0;
+
+  if (state === "done" || state === "weekend") {
+    for (let offset = 1; offset <= 7; offset++) {
+      const candDow = (dow + offset) % 7;
+      const candInfo = getDayInfo(DAY_KEYS[candDow]);
+      if (candInfo.activeSlots.length > 0) {
+        state = "nextday";
+        displayDow = candDow;
+        displayInfo = candInfo;
+        nextDayOffset = offset;
+        nextSlot = candInfo.activeSlots[0];
+        break;
+      }
+    }
+  }
+
+  const dayLabel =
+    state === "nextday"
+      ? (nextDayOffset === 1 ? `ЗАВТРА · ${DAY_NAMES[displayDow]}` : DAY_NAMES[displayDow])
+      : DAY_NAMES[displayDow];
+  document.getElementById("dayName").textContent = dayLabel;
+
   document.body.className =
     state === "break" || state === "before" ? "mode-break" :
-    state === "lesson" ? "mode-lesson" : "mode-idle";
+    state === "lesson" ? "mode-lesson" :
+    state === "nextday" ? "mode-next" : "mode-idle";
 
   const badgeEl = document.getElementById("pairBadge");
   const subEl = document.getElementById("subText");
@@ -625,24 +688,36 @@ function render() {
   const nextLabelEl = document.getElementById("nextLabel");
   const nextSubjEl = document.getElementById("nextSubj");
 
-  if (state === "weekend") {
+  if (state === "nextday") {
+    const it = displayInfo.byPair[nextSlot.pair];
+    badgeEl.textContent = `ПАРА ${nextSlot.pair}`;
+    subEl.textContent = it.room ? `· каб. ${it.room}` : "";
+    titleEl.textContent = shortName(it.subject);
+    nextLabelEl.textContent = `Начало в ${nextSlot.start}`;
+    nextSubjEl.textContent = pairPrefix(nextSlot.pair);
+    setRing(null, 0, nextSlot.start, "старт");
+  } else if (state === "weekend") {
     badgeEl.textContent = "ВЫХОДНОЙ";
     subEl.textContent = "";
     titleEl.textContent = "Пар нет";
     nextLabelEl.textContent = "Отдыхай";
-    nextSubjEl.textContent = "До понедельника";
+    nextSubjEl.textContent = "Расписание ждём";
     setRing(null, 0);
   } else if (state === "before") {
-    const it = byPair[nextSlot.pair];
+    const it = displayInfo.byPair[nextSlot.pair];
     const diff = toMin(nextSlot.start) - nowMin;
     badgeEl.textContent = `ПАРА ${nextSlot.pair}`;
-    subEl.textContent = it.room ? `· каб. ${it.room} · ${nextSlot.start}` : `· старт в ${nextSlot.start}`;
+    subEl.textContent = it.room ? `· каб. ${it.room} · в ${nextSlot.start}` : `· старт в ${nextSlot.start}`;
     titleEl.textContent = shortName(it.subject);
-    nextLabelEl.textContent = "До начала:";
-    nextSubjEl.textContent = `${diff} мин`;
-    setRing(diff, Math.max(diff, 30));
+    nextLabelEl.textContent = `${pairPrefix(nextSlot.pair)}:`;
+    nextSubjEl.textContent = `через ${diff} мин`;
+    if (diff > 99) {
+      setRing(null, 0, nextSlot.start, "старт");
+    } else {
+      setRing(diff, Math.max(diff, 30), null, "мин");
+    }
   } else if (state === "lesson") {
-    const it = byPair[currentSlot.pair];
+    const it = displayInfo.byPair[currentSlot.pair];
     const st = toMin(currentSlot.start);
     const en = toMin(currentSlot.end);
     const remain = en - nowMin;
@@ -654,7 +729,7 @@ function render() {
     titleEl.textContent = shortName(it.subject);
 
     if (nextSlot) {
-      const nextIt = byPair[nextSlot.pair];
+      const nextIt = displayInfo.byPair[nextSlot.pair];
       if (nextSlot.pair === currentSlot.pair) {
         nextLabelEl.textContent = "Далее (5 мин пер.):";
         nextSubjEl.textContent = `2-я пол. (${nextSlot.start})`;
@@ -672,7 +747,7 @@ function render() {
     const en = toMin(nextSlot.start);
     const remain = en - nowMin;
     const total = en - st;
-    const nextIt = byPair[nextSlot.pair];
+    const nextIt = displayInfo.byPair[nextSlot.pair];
 
     badgeEl.textContent = total <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА";
     subEl.textContent = nextIt.room ? `· каб. ${nextIt.room} · в ${nextSlot.start}` : `· звонок в ${nextSlot.start}`;
@@ -695,15 +770,21 @@ function render() {
     setRing(null, 0);
   }
 
+  // Правая колонка со списком пар целевого дня
+  const byPair = displayInfo.byPair;
+  const maxPair = Math.max(4, ...Object.keys(byPair).map(Number));
+  const rightEl = document.getElementById("rightList");
+  rightEl.innerHTML = "";
+
   for (let p = 1; p <= maxPair; p++) {
     const it = byPair[p];
-    const isEmpty = !it || !it.subject || it.subject === "—" || it.subject === "-";
+    const isEmpty = !hasSubject(it);
     const row = document.createElement("div");
     row.className = "pill-row" + (isEmpty ? " empty" : "");
 
     const isActive = state === "lesson" && currentSlot && currentSlot.pair === p;
-    const isNext = (state === "break" || state === "before") && nextSlot && nextSlot.pair === p;
-    const isPast = !isEmpty && !isActive && !isNext && (
+    const isNext = (state === "break" || state === "before" || state === "nextday") && nextSlot && nextSlot.pair === p;
+    const isPast = !isEmpty && !isActive && !isNext && state !== "nextday" && (
       state === "done" ||
       (state === "lesson" && currentSlot && p < currentSlot.pair) ||
       (state === "break" && nextSlot && p < nextSlot.pair)
