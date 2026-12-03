@@ -1,1 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Расписание РУ-1 / ТЭ-1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    overflow: hidden;
+  }
+  .widget {
+    width: 100%; height: 100%;
+    background: rgba(18, 20, 24, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 26px;
+    padding: 15px 17px;
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 12px;
+    position: relative;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .day-header {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #8e939e;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sync-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #30d158;
+    flex-shrink: 0;
+  }
+  .sync-dot.offline { background: #ff9f0a; }
+  .sync-dot.loading { background: #0a84ff; }
 
+  .meta-line {
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-room { color: #9aa0ab; font-weight: 500; }
+  .meta-pair { color: #3b9eff; font-weight: 700; text-transform: uppercase; }
+  .meta-pair.break { color: #32d74b; }
+
+  .main-title {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-top: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .main-title.break { color: #32d74b; }
+
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-top: 6px;
+  }
+  .ring-wrap {
+    position: relative;
+    width: 48px; height: 48px;
+    flex-shrink: 0;
+  }
+  .ring-wrap svg {
+    width: 48px; height: 48px;
+    transform: rotate(-90deg);
+  }
+  .ring-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 4.5;
+  }
+  .ring-fg {
+    fill: none;
+    stroke: #2f95ff;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+  }
+  .ring-fg.break { stroke: #32d74b; }
+  .ring-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .next-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .next-label {
+    font-size: 11.5px;
+    color: #8e939e;
+    font-weight: 500;
+  }
+  .next-subj {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f2f4f8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+    padding-left: 11px;
+    min-width: 0;
+  }
+  .list-item {
+    font-size: 12px;
+    line-height: 1.25;
+    color: #8e939e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .list-item.active {
+    color: #3b9eff;
+    font-weight: 700;
+  }
+  .list-item.next-up {
+    color: #32d74b;
+    font-weight: 700;
+  }
+  .list-item.empty {
+    color: #545963;
+  }
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="left">
+    <div>
+      <div class="day-header">
+        <span id="dayName">ЗАГРУЗКА</span>
+        <span class="sync-dot loading" id="syncDot"></span>
+      </div>
+      <div class="meta-line" id="metaLine">
+        <span class="meta-room" id="roomText"></span>
+        <span class="meta-pair" id="pairBadge"></span>
+      </div>
+      <div class="main-title" id="mainTitle">...</div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 48 48">
+          <circle class="ring-bg" cx="24" cy="24" r="20"></circle>
+          <circle class="ring-fg" id="ringFg" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="ring-num" id="ringNum">—</div>
+      </div>
+      <div class="next-info">
+        <div class="next-label" id="nextLabel">Далее:</div>
+        <div class="next-subj" id="nextSubj">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right" id="rightList"></div>
+</div>
+
+<script>
+const JSON_URL = "https://raw.githubusercontent.com/intrudex812/raspisanie/main/schedule.json";
+const CACHE_KEY = "ktmops_ru1_te1_cache_v1";
+
+// Точные звонки с 5-минутками внутри пар
+const BELL_SLOTS = [
+  { pair: 1, half: 1, start: "09:00", end: "09:40" },
+  { pair: 1, half: 2, start: "09:45", end: "10:25" },
+  { pair: 2, half: 1, start: "10:35", end: "11:15" },
+  { pair: 2, half: 2, start: "11:20", end: "12:00" },
+  { pair: 3, half: 1, start: "12:30", end: "13:10" },
+  { pair: 3, half: 2, start: "13:15", end: "13:55" },
+  { pair: 4, half: 1, start: "14:05", end: "14:45" },
+  { pair: 4, half: 2, start: "14:50", end: "15:30" },
+  { pair: 5, half: 0, start: "15:40", end: "17:00" },
+  { pair: 6, half: 0, start: "17:05", end: "18:25" },
+  { pair: 7, half: 0, start: "18:30", end: "19:50" }
+];
+
+const DAY_NAMES = ["ВОСКРЕСЕНЬЕ", "ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА"];
+const DAY_KEYS  = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+let scheduleData = null;
+
+function toMin(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function shortName(subj) {
+  if (!subj || subj === "—" || subj === "-") return "—";
+  let s = subj.trim();
+  const map = [
+    [/Основы безопасности и защиты Родины/i, "ОБЗР"],
+    [/Основы проектной деятельности/i, "Проект. деят."],
+    [/Физическая культура/i, "Физ-ра"],
+    [/Родная литература/i, "Родн. лит-ра"],
+    [/Русский язык/i, "Рус. яз."],
+    [/Литература/i, "Лит-ра"],
+    [/Информатика/i, "Информ."],
+    [/Математика/i, "Матем."],
+    [/Биология/i, "Биология"],
+    [/История/i, "История"],
+    [/Физика/i, "Физика"],
+    [/Химия/i, "Химия"],
+    [/Краеведение/i, "Краевед."]
+  ];
+  for (const [rx, rep] of map) {
+    if (rx.test(s)) return rep;
+  }
+  return s.length > 16 ? s.slice(0, 15) + "…" : s;
+}
+
+function fmtItem(item) {
+  if (!item || !item.subject || item.subject === "—" || item.subject === "-") return "—";
+  const name = shortName(item.subject);
+  return item.room ? `${name} (${item.room})` : name;
+}
+
+function setRing(remain, total, isBreak) {
+  const circ = 125.66;
+  const fg = document.getElementById("ringFg");
+  const num = document.getElementById("ringNum");
+  if (remain === null || total <= 0) {
+    fg.style.strokeDashoffset = circ;
+    num.textContent = "—";
+    fg.classList.remove("break");
+    return;
+  }
+  const ratio = Math.max(0, Math.min(1, remain / total));
+  fg.style.strokeDashoffset = circ * (1 - ratio);
+  num.textContent = remain;
+  fg.classList.toggle("break", !!isBreak);
+}
+
+function render() {
+  const now = new Date();
+  const dow = now.getDay();
+  const dayKey = DAY_KEYS[dow];
+  document.getElementById("dayName").textContent = DAY_NAMES[dow];
+
+  const dayList = (scheduleData && scheduleData.days && scheduleData.days[dayKey]) || [];
+  const byPair = {};
+  for (const item of dayList) byPair[item.num] = item;
+
+  // Строим список пар дня (минимум 4, или больше если есть 5-7)
+  const maxPair = Math.max(4, ...Object.keys(byPair).map(Number));
+  const rightEl = document.getElementById("rightList");
+  rightEl.innerHTML = "";
+
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  // Собираем только те слоты, по которым реально есть пары в этот день
+  const activeSlots = BELL_SLOTS.filter(s => {
+    const it = byPair[s.pair];
+    return it && it.subject && it.subject !== "—" && it.subject !== "-";
+  });
+
+  let state = "done"; // before | lesson | break | done
+  let currentSlot = null;
+  let nextSlot = null;
+  let prevSlot = null;
+
+  if (dow === 0 || activeSlots.length === 0) {
+    state = "weekend";
+  } else {
+    const firstStart = toMin(activeSlots[0].start);
+    const lastEnd = toMin(activeSlots[activeSlots.length - 1].end);
+
+    if (nowMin < firstStart) {
+      state = "before";
+      nextSlot = activeSlots[0];
+    } else if (nowMin >= lastEnd) {
+      state = "done";
+    } else {
+      for (let i = 0; i < activeSlots.length; i++) {
+        const s = activeSlots[i];
+        const st = toMin(s.start);
+        const en = toMin(s.end);
+        if (nowMin >= st && nowMin < en) {
+          state = "lesson";
+          currentSlot = s;
+          nextSlot = activeSlots[i + 1] || null;
+          break;
+        }
+        if (i + 1 < activeSlots.length) {
+          const nextSt = toMin(activeSlots[i + 1].start);
+          if (nowMin >= en && nowMin < nextSt) {
+            state = "break";
+            prevSlot = s;
+            nextSlot = activeSlots[i + 1];
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const roomEl = document.getElementById("roomText");
+  const badgeEl = document.getElementById("pairBadge");
+  const titleEl = document.getElementById("mainTitle");
+  const nextLabelEl = document.getElementById("nextLabel");
+  const nextSubjEl = document.getElementById("nextSubj");
+
+  badgeEl.classList.remove("break");
+  titleEl.classList.remove("break");
+
+  if (state === "weekend") {
+    roomEl.textContent = "";
+    badgeEl.textContent = "ВЫХОДНОЙ";
+    titleEl.textContent = "Пар нет";
+    nextLabelEl.textContent = "Отдыхай";
+    nextSubjEl.textContent = "До понедельника";
+    setRing(null, 0, false);
+  } else if (state === "before") {
+    const it = byPair[nextSlot.pair];
+    const diff = toMin(nextSlot.start) - nowMin;
+    roomEl.textContent = it.room ? `каб. ${it.room} · ` : "";
+    badgeEl.textContent = `ЧЕРЕЗ ${diff} МИН`;
+    titleEl.textContent = shortName(it.subject);
+    nextLabelEl.textContent = `Начало в ${nextSlot.start}`;
+    nextSubjEl.textContent = `Пара ${nextSlot.pair}`;
+    setRing(diff, Math.max(diff, 30), true);
+  } else if (state === "lesson") {
+    const it = byPair[currentSlot.pair];
+    const st = toMin(currentSlot.start);
+    const en = toMin(currentSlot.end);
+    const remain = en - nowMin;
+    const total = en - st;
+
+    roomEl.textContent = it.room ? `каб. ${it.room} ` : "";
+    const halfTxt = currentSlot.half ? ` (${currentSlot.half}/2)` : "";
+    badgeEl.textContent = `ПАРА ${currentSlot.pair}${halfTxt}`;
+    titleEl.textContent = shortName(it.subject);
+
+    if (nextSlot) {
+      const nextIt = byPair[nextSlot.pair];
+      if (nextSlot.pair === currentSlot.pair) {
+        nextLabelEl.textContent = "Далее (5 мин пер.):";
+        nextSubjEl.textContent = `2-я пол. (${nextSlot.start})`;
+      } else {
+        nextLabelEl.textContent = "Далее:";
+        nextSubjEl.textContent = fmtItem(nextIt);
+      }
+    } else {
+      nextLabelEl.textContent = "Далее:";
+      nextSubjEl.textContent = "Домой 🎉";
+    }
+    setRing(remain, total, false);
+  } else if (state === "break") {
+    const st = toMin(prevSlot.end);
+    const en = toMin(nextSlot.start);
+    const remain = en - nowMin;
+    const total = en - st;
+    const nextIt = byPair[nextSlot.pair];
+
+    roomEl.textContent = nextIt.room ? `каб. ${nextIt.room} ` : "";
+    badgeEl.textContent = total <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА";
+    badgeEl.classList.add("break");
+    titleEl.textContent = "Перемена";
+    titleEl.classList.add("break");
+
+    if (prevSlot.pair === nextSlot.pair) {
+      nextLabelEl.textContent = `В ${nextSlot.start} продолжение:`;
+      nextSubjEl.textContent = `${shortName(nextIt.subject)} (2/2)`;
+    } else {
+      nextLabelEl.textContent = `Далее (${nextSlot.start}):`;
+      nextSubjEl.textContent = fmtItem(nextIt);
+    }
+    setRing(remain, total, true);
+  } else {
+    roomEl.textContent = "";
+    badgeEl.textContent = "КОНЕЦ ДНЯ";
+    titleEl.textContent = "Пары всё";
+    nextLabelEl.textContent = "На сегодня";
+    nextSubjEl.textContent = "Свободен";
+    setRing(null, 0, false);
+  }
+
+  // Правая колонка со списком пар
+  for (let p = 1; p <= maxPair; p++) {
+    const it = byPair[p];
+    const row = document.createElement("div");
+    const isEmpty = !it || !it.subject || it.subject === "—" || it.subject === "-";
+    row.className = "list-item" + (isEmpty ? " empty" : "");
+    if (state === "lesson" && currentSlot && currentSlot.pair === p) row.classList.add("active");
+    if ((state === "break" || state === "before") && nextSlot && nextSlot.pair === p) row.classList.add("next-up");
+    row.textContent = `${p}.${isEmpty ? "—" : fmtItem(it)}`;
+    rightEl.appendChild(row);
+  }
+}
+
+async function syncSchedule() {
+  const dot = document.getElementById("syncDot");
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      scheduleData = JSON.parse(cached);
+      render();
+    }
+  } catch (e) {}
+
+  try {
+    dot.className = "sync-dot loading";
+    const res = await fetch(JSON_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    scheduleData = data;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    dot.className = "sync-dot";
+    render();
+  } catch (e) {
+    dot.className = "sync-dot offline";
+    render();
+  }
+}
+
+syncSchedule();
+setInterval(render, 15000);
+setInterval(syncSchedule, 30 * 60 * 1000);
+</script>
+</body>
+</html>
