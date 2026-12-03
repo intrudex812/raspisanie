@@ -6,30 +6,31 @@
 <title>Расписание РУ-1 / ТЭ-1</title>
 <style>
   :root {
-    --orb-1: rgba(56, 189, 248, 0.42);
-    --orb-2: rgba(129, 140, 248, 0.38);
-    --orb-3: rgba(14, 165, 233, 0.28);
+    --bg-base: #07090e;
+    --orb-1: rgba(56, 189, 248, 0.46);
+    --orb-2: rgba(99, 102, 241, 0.42);
+    --orb-3: rgba(14, 165, 233, 0.30);
     --accent: #38bdf8;
-    --accent-soft: rgba(56, 189, 248, 0.16);
-    --accent-border: rgba(56, 189, 248, 0.38);
+    --accent-soft: rgba(56, 189, 248, 0.17);
+    --accent-border: rgba(56, 189, 248, 0.42);
   }
 
   body.mode-break {
-    --orb-1: rgba(52, 211, 153, 0.44);
-    --orb-2: rgba(16, 185, 129, 0.34);
-    --orb-3: rgba(45, 212, 191, 0.28);
+    --orb-1: rgba(52, 211, 153, 0.46);
+    --orb-2: rgba(16, 185, 129, 0.36);
+    --orb-3: rgba(45, 212, 191, 0.30);
     --accent: #34d399;
-    --accent-soft: rgba(52, 211, 153, 0.16);
-    --accent-border: rgba(52, 211, 153, 0.38);
+    --accent-soft: rgba(52, 211, 153, 0.17);
+    --accent-border: rgba(52, 211, 153, 0.42);
   }
 
   body.mode-idle {
-    --orb-1: rgba(139, 92, 246, 0.34);
-    --orb-2: rgba(59, 130, 246, 0.26);
-    --orb-3: rgba(99, 102, 241, 0.22);
+    --orb-1: rgba(139, 92, 246, 0.36);
+    --orb-2: rgba(59, 130, 246, 0.28);
+    --orb-3: rgba(99, 102, 241, 0.24);
     --accent: #a78bfa;
-    --accent-soft: rgba(167, 139, 250, 0.14);
-    --accent-border: rgba(167, 139, 250, 0.32);
+    --accent-soft: rgba(167, 139, 250, 0.15);
+    --accent-border: rgba(167, 139, 250, 0.34);
   }
 
   * {
@@ -42,7 +43,7 @@
   html, body {
     width: 100%;
     height: 100%;
-    background: transparent;
+    background: var(--bg-base);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
     color: #f8fafc;
     overflow: hidden;
@@ -52,12 +53,11 @@
     width: 100%;
     height: 100%;
     position: relative;
-    border-radius: 26px;
-    background: #080a0f;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 21px;
+    background: var(--bg-base);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-      inset 0 0 24px rgba(255, 255, 255, 0.03);
+      inset 0 0 0 1px rgba(255, 255, 255, 0.13),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.24);
     overflow: hidden;
     isolation: isolate;
   }
@@ -68,7 +68,7 @@
     inset: -25%;
     z-index: 0;
     pointer-events: none;
-    filter: blur(28px) saturate(140%);
+    filter: blur(26px) saturate(145%);
   }
 
   .orb {
@@ -79,28 +79,28 @@
   }
 
   .orb-1 {
-    width: 68%;
-    height: 78%;
-    top: -12%;
-    left: -10%;
+    width: 70%;
+    height: 80%;
+    top: -15%;
+    left: -12%;
     background: radial-gradient(circle, var(--orb-1) 0%, transparent 70%);
     animation: floatOne 11s ease-in-out infinite alternate;
   }
 
   .orb-2 {
-    width: 65%;
-    height: 75%;
-    bottom: -18%;
-    right: -8%;
+    width: 68%;
+    height: 78%;
+    bottom: -20%;
+    right: -10%;
     background: radial-gradient(circle, var(--orb-2) 0%, transparent 70%);
     animation: floatTwo 14s ease-in-out infinite alternate;
   }
 
   .orb-3 {
-    width: 55%;
-    height: 60%;
-    top: 22%;
-    left: 28%;
+    width: 56%;
+    height: 62%;
+    top: 20%;
+    left: 26%;
     background: radial-gradient(circle, var(--orb-3) 0%, transparent 72%);
     animation: floatThree 9s ease-in-out infinite alternate;
   }
@@ -122,23 +122,20 @@
     100% { transform: translate(-14%, 14%) scale(1.15); }
   }
 
-  /* Стеклянный слой поверх градиентов */
+  /* Стеклянный слой с диагональным бликом */
   .glass-layer {
     position: relative;
     z-index: 1;
     width: 100%;
     height: 100%;
     padding: 13px 15px;
-    background: linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(12, 15, 23, 0.52) 55%,
-      rgba(8, 10, 16, 0.72) 100%
-    );
+    background:
+      linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 38%, transparent 60%),
+      linear-gradient(155deg, rgba(15, 20, 32, 0.42) 0%, rgba(7, 9, 14, 0.78) 100%);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     display: grid;
-    grid-template-columns: 1.08fr 1fr;
+    grid-template-columns: 1.1fr 1fr;
     gap: 11px;
   }
 
@@ -162,11 +159,11 @@
     padding: 3px 8px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-size: 10px;
-    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-size: 9.5px;
+    font-weight: 800;
     letter-spacing: 0.08em;
-    color: #cbd5e1;
+    color: #e2e8f0;
     text-transform: uppercase;
   }
 
@@ -177,7 +174,6 @@
     background: #34d399;
     box-shadow: 0 0 8px #34d399;
     flex-shrink: 0;
-    animation: pulseDot 2.4s ease-in-out infinite;
   }
 
   .sync-dot.offline {
@@ -190,13 +186,8 @@
     box-shadow: 0 0 8px #38bdf8;
   }
 
-  @keyframes pulseDot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%      { opacity: 0.55; transform: scale(0.85); }
-  }
-
   .meta-line {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     margin-top: 6px;
     white-space: nowrap;
@@ -207,17 +198,19 @@
     gap: 5px;
   }
 
-  .meta-room {
-    color: #94a3b8;
-    font-weight: 500;
-  }
-
   .meta-pair {
     color: var(--accent);
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-    transition: color 0.4s ease;
+    flex-shrink: 0;
+  }
+
+  .meta-sub {
+    color: #94a3b8;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .main-title {
@@ -227,7 +220,7 @@
     letter-spacing: -0.025em;
     margin-top: 2px;
     color: #ffffff;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -247,21 +240,21 @@
 
   .ring-wrap {
     position: relative;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     flex-shrink: 0;
   }
 
   .ring-wrap svg {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     transform: rotate(-90deg);
     overflow: visible;
   }
 
   .ring-bg {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.1);
+    stroke: rgba(255, 255, 255, 0.11);
     stroke-width: 4.5;
   }
 
@@ -279,24 +272,38 @@
     filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.45));
   }
 
-  .ring-num {
+  .ring-center {
     position: absolute;
     inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 14.5px;
+    line-height: 1;
+  }
+
+  .ring-num {
+    font-size: 14px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     color: #f8fafc;
   }
 
+  .ring-unit {
+    font-size: 7.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    margin-top: 1px;
+  }
+
   .next-info {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 1.5px;
   }
 
   .next-label {
@@ -319,44 +326,63 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: 4.5px;
     border-left: 1px solid rgba(255, 255, 255, 0.08);
     padding-left: 10px;
     min-width: 0;
   }
 
   .pill-row {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 3.5px 7px;
+    padding: 4px 7px;
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     font-size: 11.5px;
     line-height: 1.2;
-    color: #94a3b8;
-    transition: all 0.3s ease;
+    color: #cbd5e1;
+    overflow: hidden;
+  }
+
+  .pill-row.past {
+    opacity: 0.42;
+  }
+
+  .pill-row.empty {
+    opacity: 0.35;
   }
 
   .pill-row.active,
   .pill-row.next-up {
+    opacity: 1;
     background: var(--accent-soft);
     border-color: var(--accent-border);
     color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
   }
 
-  .pill-row.empty {
-    opacity: 0.45;
+  .pill-row.active::before,
+  .pill-row.next-up::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 20%;
+    bottom: 20%;
+    width: 2.5px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
   }
 
   .pill-left {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 5.5px;
     min-width: 0;
     overflow: hidden;
   }
@@ -381,9 +407,9 @@
   }
 
   .pill-room {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
-    padding: 1px 5px;
+    padding: 1.5px 5px;
     border-radius: 5px;
     background: rgba(255, 255, 255, 0.07);
     color: #cbd5e1;
@@ -392,7 +418,7 @@
 
   .pill-row.active .pill-room,
   .pill-row.next-up .pill-room {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
   }
 </style>
@@ -415,8 +441,8 @@
           </div>
         </div>
         <div class="meta-line" id="metaLine">
-          <span class="meta-room" id="roomText"></span>
           <span class="meta-pair" id="pairBadge"></span>
+          <span class="meta-sub" id="subText"></span>
         </div>
         <div class="main-title" id="mainTitle">...</div>
       </div>
@@ -437,7 +463,10 @@
             <circle class="ring-bg" cx="24" cy="24" r="20"></circle>
             <circle class="ring-fg" id="ringFg" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="0"></circle>
           </svg>
-          <div class="ring-num" id="ringNum">—</div>
+          <div class="ring-center">
+            <span class="ring-num" id="ringNum">—</span>
+            <span class="ring-unit" id="ringUnit"></span>
+          </div>
         </div>
         <div class="next-info">
           <div class="next-label" id="nextLabel">Далее:</div>
@@ -512,14 +541,17 @@ function setRing(remain, total) {
   const circ = 125.66;
   const fg = document.getElementById("ringFg");
   const num = document.getElementById("ringNum");
+  const unit = document.getElementById("ringUnit");
   if (remain === null || total <= 0) {
     fg.style.strokeDashoffset = circ;
     num.textContent = "—";
+    unit.textContent = "";
     return;
   }
   const ratio = Math.max(0, Math.min(1, remain / total));
   fg.style.strokeDashoffset = circ * (1 - ratio);
   num.textContent = remain;
+  unit.textContent = "мин";
 }
 
 function render() {
@@ -587,15 +619,15 @@ function render() {
     state === "break" || state === "before" ? "mode-break" :
     state === "lesson" ? "mode-lesson" : "mode-idle";
 
-  const roomEl = document.getElementById("roomText");
   const badgeEl = document.getElementById("pairBadge");
+  const subEl = document.getElementById("subText");
   const titleEl = document.getElementById("mainTitle");
   const nextLabelEl = document.getElementById("nextLabel");
   const nextSubjEl = document.getElementById("nextSubj");
 
   if (state === "weekend") {
-    roomEl.textContent = "";
     badgeEl.textContent = "ВЫХОДНОЙ";
+    subEl.textContent = "";
     titleEl.textContent = "Пар нет";
     nextLabelEl.textContent = "Отдыхай";
     nextSubjEl.textContent = "До понедельника";
@@ -603,11 +635,11 @@ function render() {
   } else if (state === "before") {
     const it = byPair[nextSlot.pair];
     const diff = toMin(nextSlot.start) - nowMin;
-    roomEl.textContent = it.room ? `каб. ${it.room}` : "";
-    badgeEl.textContent = `ЧЕРЕЗ ${diff} МИН`;
+    badgeEl.textContent = `ПАРА ${nextSlot.pair}`;
+    subEl.textContent = it.room ? `· каб. ${it.room} · ${nextSlot.start}` : `· старт в ${nextSlot.start}`;
     titleEl.textContent = shortName(it.subject);
-    nextLabelEl.textContent = `Начало в ${nextSlot.start}`;
-    nextSubjEl.textContent = `Пара ${nextSlot.pair}`;
+    nextLabelEl.textContent = "До начала:";
+    nextSubjEl.textContent = `${diff} мин`;
     setRing(diff, Math.max(diff, 30));
   } else if (state === "lesson") {
     const it = byPair[currentSlot.pair];
@@ -616,9 +648,9 @@ function render() {
     const remain = en - nowMin;
     const total = en - st;
 
-    roomEl.textContent = it.room ? `каб. ${it.room}` : "";
     const halfTxt = currentSlot.half ? ` (${currentSlot.half}/2)` : "";
     badgeEl.textContent = `ПАРА ${currentSlot.pair}${halfTxt}`;
+    subEl.textContent = it.room ? `· каб. ${it.room} · до ${currentSlot.end}` : `· до ${currentSlot.end}`;
     titleEl.textContent = shortName(it.subject);
 
     if (nextSlot) {
@@ -642,21 +674,21 @@ function render() {
     const total = en - st;
     const nextIt = byPair[nextSlot.pair];
 
-    roomEl.textContent = nextIt.room ? `каб. ${nextIt.room}` : "";
     badgeEl.textContent = total <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА";
+    subEl.textContent = nextIt.room ? `· каб. ${nextIt.room} · в ${nextSlot.start}` : `· звонок в ${nextSlot.start}`;
     titleEl.textContent = "Перемена";
 
     if (prevSlot.pair === nextSlot.pair) {
-      nextLabelEl.textContent = `В ${nextSlot.start} продолжение:`;
+      nextLabelEl.textContent = "Продолжение:";
       nextSubjEl.textContent = `${shortName(nextIt.subject)} (2/2)`;
     } else {
-      nextLabelEl.textContent = `Далее (${nextSlot.start}):`;
+      nextLabelEl.textContent = "Далее:";
       nextSubjEl.textContent = fmtItem(nextIt);
     }
     setRing(remain, total);
   } else {
-    roomEl.textContent = "";
     badgeEl.textContent = "КОНЕЦ ДНЯ";
+    subEl.textContent = "";
     titleEl.textContent = "Пары всё";
     nextLabelEl.textContent = "На сегодня";
     nextSubjEl.textContent = "Свободен";
@@ -668,8 +700,18 @@ function render() {
     const isEmpty = !it || !it.subject || it.subject === "—" || it.subject === "-";
     const row = document.createElement("div");
     row.className = "pill-row" + (isEmpty ? " empty" : "");
-    if (state === "lesson" && currentSlot && currentSlot.pair === p) row.classList.add("active");
-    if ((state === "break" || state === "before") && nextSlot && nextSlot.pair === p) row.classList.add("next-up");
+
+    const isActive = state === "lesson" && currentSlot && currentSlot.pair === p;
+    const isNext = (state === "break" || state === "before") && nextSlot && nextSlot.pair === p;
+    const isPast = !isEmpty && !isActive && !isNext && (
+      state === "done" ||
+      (state === "lesson" && currentSlot && p < currentSlot.pair) ||
+      (state === "break" && nextSlot && p < nextSlot.pair)
+    );
+
+    if (isActive) row.classList.add("active");
+    if (isNext) row.classList.add("next-up");
+    if (isPast) row.classList.add("past");
 
     const leftPart = document.createElement("div");
     leftPart.className = "pill-left";
