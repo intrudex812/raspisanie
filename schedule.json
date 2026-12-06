@@ -6,132 +6,156 @@
       {
         "num": 1,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 2,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "Русский язык",
-        "room": "9"
+        "room": "9",
+        "note": "семестровая"
       },
       {
         "num": 4,
         "subject": "Краеведение",
-        "room": "9"
+        "room": "9",
+        "note": ""
       }
     ],
     "tue": [
       {
         "num": 1,
         "subject": "Основы безопасности и защиты Родины",
-        "room": "6"
+        "room": "6",
+        "note": "семестровая"
       },
       {
         "num": 2,
         "subject": "История",
-        "room": "12"
+        "room": "12",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "Литература",
-        "room": "9"
+        "room": "9",
+        "note": "семестровая"
       },
       {
         "num": 4,
         "subject": "Краеведение",
-        "room": "9"
+        "room": "9",
+        "note": ""
       }
     ],
     "wed": [
       {
         "num": 1,
         "subject": "Краеведение",
-        "room": "13"
+        "room": "13",
+        "note": ""
       },
       {
         "num": 2,
         "subject": "Краеведение",
-        "room": "13"
+        "room": "13",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "Экология",
-        "room": "12"
+        "room": "12",
+        "note": ""
       },
       {
         "num": 4,
         "subject": "Физическая культура",
-        "room": "с.з"
+        "room": "с.з",
+        "note": ""
       }
     ],
     "thu": [
       {
         "num": 1,
         "subject": "Экология",
-        "room": "12"
+        "room": "12",
+        "note": ""
       },
       {
         "num": 2,
         "subject": "Физика",
-        "room": "6"
+        "room": "6",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "Математика",
-        "room": "6"
+        "room": "6",
+        "note": ""
       },
       {
         "num": 4,
         "subject": "Основы проектной деятельности",
-        "room": "6"
+        "room": "6",
+        "note": ""
       }
     ],
     "fri": [
       {
         "num": 1,
         "subject": "История",
-        "room": "7"
+        "room": "7",
+        "note": "семестровая"
       },
       {
         "num": 2,
         "subject": "Биология",
-        "room": "13"
+        "room": "13",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "Родная литература",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 4,
         "subject": "Родная литература",
-        "room": ""
+        "room": "",
+        "note": ""
       }
     ],
     "sat": [
       {
         "num": 1,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 2,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 3,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       },
       {
         "num": 4,
         "subject": "—",
-        "room": ""
+        "room": "",
+        "note": ""
       }
     ]
   }
