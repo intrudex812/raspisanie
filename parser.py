@@ -10,7 +10,6 @@ ctx.verify_mode = ssl.CERT_NONE
 req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
 html = urllib.request.urlopen(req, context=ctx).read().decode("utf-8", errors="ignore")
 
-# Собираем все уникальные ссылки на PDF на странице
 raw_pdfs = re.findall(r'href=["\'](/upload/medialibrary/[^"\']+\.pdf)["\']', html, re.I)
 pdfs = list(dict.fromkeys(raw_pdfs))
 if not pdfs:
@@ -35,7 +34,6 @@ def extract_dates(text):
             pass
     return sorted(set(found))
 
-# Проверяем все PDF и выбираем самый свежий файл с расписанием для РУ-1 / ТЭ-1
 candidates = []
 for idx, rel_url in enumerate(pdfs):
     full_url = "https://www.ktmops.ru" + rel_url
@@ -55,7 +53,6 @@ for idx, rel_url in enumerate(pdfs):
 if not candidates:
     raise RuntimeError("Не найден PDF с расписанием для РУ-1 / ТЭ-1")
 
-# Берём PDF с самой свежей датой (при равенстве — последний на странице)
 candidates.sort(key=lambda x: (x[0], x[1]))
 best_max_date, _, pdf_url, best_pdf_path, best_dates = candidates[-1]
 
@@ -77,18 +74,18 @@ def detect_pair_num(first_cell):
 def clean_subject(raw):
     if not raw:
         return "—"
-    # Убираем ФИО в скобках и пометки вроде ", семестровая"
     s = re.sub(r"\([^)]*\)", "", raw)
     s = re.sub(r",\s*семестровая", "", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip(" ,.-")
     return s if s else "—"
 
+# Выносим состояние за пределы цикла по таблицам, чтобы не терять группу при разрыве страницы PDF
+in_target = False
+num_days = 5
+
 with pdfplumber.open(best_pdf_path) as pdf:
     for page in pdf.pages:
         for table in page.extract_tables():
-            in_target = False
-            num_days = 5  # по умолчанию пн-пт
-
             for row in table:
                 cells = [re.sub(r"\s+", " ", (c or "")).strip() for c in row]
                 row_str = " ".join(cells)
@@ -99,23 +96,22 @@ with pdfplumber.open(best_pdf_path) as pdf:
                     continue
 
                 if in_target:
-                    # Строка с датами/днями недели ("Время | 07.12.2026 (понедельник) | ...")
                     if "Время" in cells[:2] or "Пара" in cells[:2]:
-                        if "суббота" in row_str.lower():
-                            num_days = 6
-                        else:
-                            num_days = 5
+                        num_days = 6 if "суббота" in row_str.lower() else 5
                         continue
 
-                    # Если пошла следующая группа — выходим
                     pair_num = detect_pair_num(cells[0]) if cells else None
-                    if pair_num is None and any(re.search(r"[А-ЯЁ]{2,}-\d", c) for c in cells if len(c) < 35):
-                        in_target = False
-                        break
+
+                    # Проверяем, не начался ли заголовок ДРУГОЙ группы (например, "ПК-2", "ТЭ-2", "Ю-1" и т.д.)
+                    if pair_num is None:
+                        non_empty = [c for c in cells if c]
+                        # Заголовок группы обычно занимает 1-2 непустые ячейки в строке и содержит код группы
+                        if 1 <= len(non_empty) <= 3 and any(re.search(r"[А-ЯЁ]{1,4}-\d", c) for c in non_empty):
+                            if not ("РУ-1" in row_str and "ТЭ-1" in row_str):
+                                in_target = False
+                                continue
 
                     if pair_num is not None:
-                        # В новой таблице первый столбец "Время" занимает 1 ячейку, далее пары (предмет, кабинет)
-                        # В старой таблице "Пара | Время" занимали 2 ячейки
                         start_col = 2 if (len(cells) > 1 and re.match(r"^\d{1,2}[:.]\d{2}", cells[1])) else 1
 
                         for d_idx in range(num_days):
@@ -125,13 +121,16 @@ with pdfplumber.open(best_pdf_path) as pdf:
                             subj = cells[subj_idx] if subj_idx < len(cells) else ""
                             room = cells[room_idx] if room_idx < len(cells) else ""
 
-                            # Не дублируем пару, если таблица разбилась на 2 страницы
                             if not any(x["num"] == pair_num for x in schedule[d_key]):
                                 schedule[d_key].append({
                                     "num": pair_num,
                                     "subject": clean_subject(subj),
                                     "room": room.strip()
                                 })
+
+# Сортируем пары внутри каждого дня по номеру (1, 2, 3, 4...)
+for d_key in days_keys:
+    schedule[d_key].sort(key=lambda x: x["num"])
 
 with open("schedule.json", "w", encoding="utf-8") as f:
     json.dump({"period": period_title, "pdf": pdf_url, "days": schedule}, f, ensure_ascii=False, indent=2)
