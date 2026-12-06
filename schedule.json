@@ -10,50 +10,40 @@
       },
       {
         "num": 2,
-        "subject": "Русский язык",
-        "room": "9"
+        "subject": "—",
+        "room": ""
       },
       {
         "num": 3,
-        "subject": "Русский язык в проф",
-        "room": "8"
+        "subject": "Русский язык",
+        "room": "9"
       },
       {
         "num": 4,
         "subject": "Краеведение",
         "room": "9"
-      },
-      {
-        "num": 5,
-        "subject": "диф. зачет",
-        "room": ""
       }
     ],
     "tue": [
       {
         "num": 1,
-        "subject": "История",
-        "room": ""
+        "subject": "Основы безопасности и защиты Родины",
+        "room": "6"
       },
       {
         "num": 2,
-        "subject": "Литература",
-        "room": "129"
+        "subject": "История",
+        "room": "12"
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": ""
+        "subject": "Литература",
+        "room": "9"
       },
       {
         "num": 4,
         "subject": "Краеведение",
         "room": "9"
-      },
-      {
-        "num": 5,
-        "subject": "—",
-        "room": ""
       }
     ],
     "wed": [
@@ -64,76 +54,61 @@
       },
       {
         "num": 2,
-        "subject": "Экология",
-        "room": "12"
+        "subject": "Краеведение",
+        "room": "13"
       },
       {
         "num": 3,
-        "subject": "История России",
-        "room": "15"
+        "subject": "Экология",
+        "room": "12"
       },
       {
         "num": 4,
         "subject": "Физическая культура",
         "room": "с.з"
-      },
-      {
-        "num": 5,
-        "subject": "—",
-        "room": ""
       }
     ],
     "thu": [
       {
         "num": 1,
-        "subject": "Физика",
-        "room": ""
+        "subject": "Экология",
+        "room": "12"
       },
       {
         "num": 2,
-        "subject": "Математика",
-        "room": "66"
+        "subject": "Физика",
+        "room": "6"
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": ""
+        "subject": "Математика",
+        "room": "6"
       },
       {
         "num": 4,
         "subject": "Основы проектной деятельности",
         "room": "6"
-      },
-      {
-        "num": 5,
-        "subject": "—",
-        "room": ""
       }
     ],
     "fri": [
       {
         "num": 1,
-        "subject": "Биология",
-        "room": "713"
+        "subject": "История",
+        "room": "7"
       },
       {
         "num": 2,
-        "subject": "Родная литература",
-        "room": ""
+        "subject": "Биология",
+        "room": "13"
       },
       {
         "num": 3,
-        "subject": "—",
+        "subject": "Родная литература",
         "room": ""
       },
       {
         "num": 4,
         "subject": "Родная литература",
-        "room": ""
-      },
-      {
-        "num": 5,
-        "subject": "—",
         "room": ""
       }
     ],
@@ -145,6 +120,11 @@
       },
       {
         "num": 2,
+        "subject": "—",
+        "room": ""
+      },
+      {
+        "num": 3,
         "subject": "—",
         "room": ""
       },
