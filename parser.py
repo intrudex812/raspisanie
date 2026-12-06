@@ -15,16 +15,6 @@ pdfs = list(dict.fromkeys(raw_pdfs))
 if not pdfs:
     raise RuntimeError("PDF не найден на странице")
 
-TIME_PATTERNS = [
-    (r"\b0?9[:.]00\b", 1),
-    (r"\b10[:.]35\b", 2),
-    (r"\b12[:.]30\b", 3),
-    (r"\b14[:.]05\b", 4),
-    (r"\b15[:.]40\b", 5),
-    (r"\b17[:.]05\b", 6),
-    (r"\b18[:.]30\b", 7),
-]
-
 def extract_dates(text):
     found = []
     for d_str in re.findall(r"\b(\d{2}\.\d{2}\.\d{4})\b", text):
@@ -57,22 +47,11 @@ candidates.sort(key=lambda x: (x[0], x[1]))
 best_max_date, _, pdf_url, best_pdf_path, best_dates = candidates[-1]
 
 days_keys = ["mon", "tue", "wed", "thu", "fri", "sat"]
+day_ru = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота"]
 schedule = {d: [] for d in days_keys}
 period_title = ""
 if len(best_dates) >= 2:
     period_title = f"с {best_dates[0].strftime('%d.%m.%Y')} по {best_dates[-1].strftime('%d.%m.%Y')}"
-
-def find_pair_and_start_col(cells):
-    for col_idx in range(min(2, len(cells))):
-        if cells[col_idx].strip() in ["1", "2", "3", "4", "5", "6", "7"]:
-            p_num = int(cells[col_idx].strip())
-            start_col = col_idx + 2 if (len(cells) > col_idx + 1 and re.search(r"\d{1,2}[:.]\d{2}", cells[col_idx + 1])) else col_idx + 1
-            return p_num, start_col
-    for col_idx in range(min(2, len(cells))):
-        for rx, p_num in TIME_PATTERNS:
-            if re.search(rx, cells[col_idx]):
-                return p_num, col_idx + 1
-    return None, None
 
 def clean_subject(raw):
     if not raw:
@@ -82,58 +61,105 @@ def clean_subject(raw):
     s = re.sub(r"\s+", " ", s).strip(" ,.-")
     return s if s else "—"
 
-in_target = False
-num_days = 5
-table_settings = {
-    "vertical_strategy": "lines",
-    "horizontal_strategy": "text",
-    "snap_tolerance": 5,
-    "join_tolerance": 5,
+TIME_TO_PAIR = {
+    "9:00": 1, "09:00": 1,
+    "10:35": 2,
+    "12:30": 3,
+    "14:05": 4,
+    "15:40": 5,
+    "17:05": 6,
+    "18:30": 7,
 }
 
+# Собираем слова со всех страниц с глобальной Y-координатой (сквозь разрывы страниц)
+all_words = []
+page_offset_y = 0.0
 with pdfplumber.open(best_pdf_path) as pdf:
     for page in pdf.pages:
-        tables = page.extract_tables(table_settings=table_settings) or page.extract_tables()
-        for table in tables:
-            for row in table:
-                cells = [re.sub(r"\s+", " ", (c or "")).strip() for c in row]
-                row_str = " ".join(cells)
+        for w in page.extract_words(keep_blank_chars=False):
+            w_copy = dict(w)
+            w_copy["gy0"] = w["top"] + page_offset_y
+            w_copy["gy1"] = w["bottom"] + page_offset_y
+            all_words.append(w_copy)
+        page_offset_y += page.height + 20.0
 
-                if "РУ-1" in row_str and "ТЭ-1" in row_str:
-                    in_target = True
-                    continue
+# 1. Находим заголовок группы РУ-1 / ТЭ-1
+ru_words = [w for w in all_words if "РУ-1" in w["text"]]
+if not ru_words:
+    raise RuntimeError("Не найдена строка РУ-1 в тексте PDF")
+header_y = ru_words[0]["gy0"]
 
-                if in_target:
-                    if any("Время" in c or "Пара" in c for c in cells[:3]):
-                        num_days = 6 if "суббота" in row_str.lower() else 5
-                        continue
+# 2. Находим нижнюю границу блока (следующая группа ниже по Y)
+next_group_ys = [
+    w["gy0"] for w in all_words
+    if w["gy0"] > header_y + 25
+    and re.match(r"^[А-ЯЁ]{1,5}-\d", w["text"])
+    and "РУ-1" not in w["text"]
+    and "ТЭ-1" not in w["text"]
+]
+end_y = min(next_group_ys) if next_group_ys else page_offset_y
 
-                    pair_num, start_col = find_pair_and_start_col(cells)
+# Фильтруем слова только нашего блока
+block_words = [w for w in all_words if header_y + 8 <= w["gy0"] < end_y - 3]
 
-                    if pair_num is None:
-                        non_empty = [c for c in cells if c]
-                        if 1 <= len(non_empty) <= 3 and any(re.search(r"[А-ЯЁ]{1,5}-\d", c) for c in non_empty):
-                            if not ("РУ-1" in row_str and "ТЭ-1" in row_str):
-                                in_target = False
-                                continue
+# 3. Определяем границы колонок дней по шапке (понедельник..суббота)
+day_headers = []
+for idx, d_name in enumerate(day_ru):
+    matches = [w for w in block_words if d_name in w["text"].lower() and w["gy0"] < header_y + 45]
+    if matches:
+        day_headers.append((matches[0]["x0"], idx, days_keys[idx]))
+day_headers.sort(key=lambda x: x[0])
 
-                    if pair_num is not None:
-                        for d_idx in range(num_days):
-                            d_key = days_keys[d_idx]
-                            subj_idx = start_col + d_idx * 2
-                            room_idx = subj_idx + 1
-                            subj = cells[subj_idx] if subj_idx < len(cells) else ""
-                            room = cells[room_idx] if room_idx < len(cells) else ""
+# Находим X-координату колонки "Время", чтобы отсечь левый край первого дня
+time_hdr = [w for w in block_words if w["text"] == "Время" and w["gy0"] < header_y + 45]
+left_edge = (time_hdr[0]["x1"] + 2) if time_hdr else (day_headers[0][0] - 45)
 
-                            if not any(x["num"] == pair_num for x in schedule[d_key]):
-                                schedule[d_key].append({
-                                    "num": pair_num,
-                                    "subject": clean_subject(subj),
-                                    "room": re.sub(r"\s+", "", room)
-                                })
+col_bounds = []
+for i, (x_pos, d_idx, d_key) in enumerate(day_headers):
+    x_min = left_edge if i == 0 else (day_headers[i - 1][0] + x_pos) / 2.0
+    x_max = 9999.0 if i == len(day_headers) - 1 else (x_pos + day_headers[i + 1][0]) / 2.0
+    col_bounds.append((d_key, x_min, x_max))
 
-for d_key in days_keys:
-    schedule[d_key].sort(key=lambda x: x["num"])
+# 4. Находим Y-координаты начала каждой пары (по времени 9:00, 10:35, 12:30, 14:05...)
+pair_anchors = []
+for w in block_words:
+    if w["x0"] < left_edge + 15:
+        t_clean = w["text"].strip()
+        if t_clean in TIME_TO_PAIR:
+            p_num = TIME_TO_PAIR[t_clean]
+            if not any(p[0] == p_num for p in pair_anchors):
+                pair_anchors.append((p_num, w["gy0"]))
+pair_anchors.sort(key=lambda x: x[1])
+
+# 5. Собираем предмет и кабинет в каждом прямоугольнике (пара × день)
+for idx, (p_num, y_anchor) in enumerate(pair_anchors):
+    y_min = y_anchor - 18.0
+    y_max = (pair_anchors[idx + 1][1] - 18.0) if idx + 1 < len(pair_anchors) else (end_y - 3.0)
+
+    for d_key, x_min, x_max in col_bounds:
+        cell_words = [
+            w for w in block_words
+            if y_min <= w["gy0"] < y_max and x_min <= (w["x0"] + w["x1"]) / 2.0 <= x_max
+        ]
+        # Сортируем слова сверху вниз, слева направо
+        cell_words.sort(key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
+
+        # Кабинет всегда стоит у правого края ячейки дня (x > x_max - 28)
+        room_parts = []
+        subj_parts = []
+        for w in cell_words:
+            if w["x0"] > x_max - 26 and re.match(r"^(\d{1,3}|с\.?з\.?)$", w["text"], re.I):
+                room_parts.append(w["text"])
+            else:
+                subj_parts.append(w["text"])
+
+        subj_clean = clean_subject(" ".join(subj_parts))
+        room_clean = "".join(room_parts)
+        schedule[d_key].append({
+            "num": p_num,
+            "subject": subj_clean,
+            "room": room_clean
+        })
 
 with open("schedule.json", "w", encoding="utf-8") as f:
     json.dump({"period": period_title, "pdf": pdf_url, "days": schedule}, f, ensure_ascii=False, indent=2)
