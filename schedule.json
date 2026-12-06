@@ -1,115 +1,65 @@
 {
-  "period": "",
-  "pdf": "https://www.ktmops.ru/upload/medialibrary/273/vz8n79eqm6mp3t1x8ti1jz51ljs5por8.pdf",
+  "period": "с 07.12.2026 по 12.12.2026",
+  "pdf": "https://www.ktmops.ru/upload/medialibrary/661/yoqplrcqgm4w3zmkyqws2okso3i0exj9.pdf",
   "days": {
     "mon": [
       {
         "num": 1,
-        "subject": "Основы безопасности и защиты Родины",
-        "room": "9"
+        "subject": "—",
+        "room": ""
       },
       {
         "num": 2,
-        "subject": "Биология",
-        "room": "9"
-      },
-      {
-        "num": 3,
-        "subject": "Русский язык",
-        "room": "9"
-      },
-      {
-        "num": 4,
-        "subject": "Литература",
-        "room": "9"
+        "subject": "—",
+        "room": ""
       }
     ],
     "tue": [
       {
         "num": 1,
-        "subject": "Основы проектной деятельности",
-        "room": "5"
+        "subject": "Основы безопасности и защиты Родины",
+        "room": "6"
       },
       {
         "num": 2,
         "subject": "История",
-        "room": "13"
-      },
-      {
-        "num": 3,
-        "subject": "Русский язык",
-        "room": "13"
-      },
-      {
-        "num": 4,
-        "subject": "Литература",
-        "room": "8"
+        "room": "12"
       }
     ],
     "wed": [
       {
         "num": 1,
-        "subject": "Экология",
-        "room": "7"
+        "subject": "Краеведение",
+        "room": "1 3"
       },
       {
         "num": 2,
-        "subject": "Родная литература",
-        "room": "10"
-      },
-      {
-        "num": 3,
-        "subject": "Физика",
+        "subject": "Краеведение",
         "room": "13"
-      },
-      {
-        "num": 4,
-        "subject": "Информатика",
-        "room": "5"
       }
     ],
     "thu": [
       {
         "num": 1,
         "subject": "Экология",
-        "room": "13"
+        "room": "12"
       },
       {
         "num": 2,
-        "subject": "Информатика",
-        "room": "5"
-      },
-      {
-        "num": 3,
-        "subject": "Краеведение",
-        "room": "13"
-      },
-      {
-        "num": 4,
-        "subject": "Физическая культура",
-        "room": "с.з"
+        "subject": "Физика",
+        "room": "6"
       }
     ],
     "fri": [
       {
         "num": 1,
-        "subject": "—",
-        "room": ""
+        "subject": "История",
+        "room": "7"
       },
       {
         "num": 2,
-        "subject": "Математика",
-        "room": "10"
-      },
-      {
-        "num": 3,
-        "subject": "История",
-        "room": "6"
-      },
-      {
-        "num": 4,
-        "subject": "—",
-        "room": ""
+        "subject": "Биология",
+        "room": "13"
       }
     ],
     "sat": [
@@ -120,16 +70,6 @@
       },
       {
         "num": 2,
-        "subject": "—",
-        "room": ""
-      },
-      {
-        "num": 3,
-        "subject": "—",
-        "room": ""
-      },
-      {
-        "num": 4,
         "subject": "—",
         "room": ""
       }
