@@ -53,13 +53,35 @@ period_title = ""
 if len(best_dates) >= 2:
     period_title = f"с {best_dates[0].strftime('%d.%m.%Y')} по {best_dates[-1].strftime('%d.%m.%Y')}"
 
-def clean_subject(raw):
+NOTE_PATTERNS = [
+    (r"диф(?:ференцированный|\.)?\s*зач[её]т", "диф. зачёт"),
+    (r"семестров(?:ая|ой|ое)", "семестровая"),
+    (r"экзамен", "экзамен"),
+    (r"зач[её]т", "зачёт"),
+    (r"контрольн(?:ая|ой)", "контрольная"),
+    (r"практическ(?:ая|ой)", "практическая"),
+    (r"консультац(?:ия|ии)", "консультация"),
+    (r"срез", "срез"),
+    (r"дистант|онлайн", "дистант"),
+]
+
+def parse_subject_and_note(raw):
     if not raw:
-        return "—"
+        return "—", ""
+    # Вытаскиваем важные пометки до очистки
+    notes = []
+    for rx, label in NOTE_PATTERNS:
+        if re.search(rx, raw, re.I) and label not in notes:
+            notes.append(label)
+
+    # Убираем ФИО преподавателя в скобках
     s = re.sub(r"\([^)]*\)", "", raw)
-    s = re.sub(r",\s*семестровая", "", s, flags=re.I)
+    # Убираем сами слова-пометки из названия предмета, чтобы не дублировались
+    for rx, _ in NOTE_PATTERNS:
+        s = re.sub(r"[,;:\-\s]*" + rx + r"[,;:\-\s]*", " ", s, flags=re.I)
+
     s = re.sub(r"\s+", " ", s).strip(" ,.-")
-    return s if s else "—"
+    return (s if s else "—"), ", ".join(notes)
 
 TIME_TO_PAIR = {
     "9:00": 1, "09:00": 1,
@@ -71,7 +93,6 @@ TIME_TO_PAIR = {
     "18:30": 7,
 }
 
-# Собираем слова со всех страниц с глобальной Y-координатой (сквозь разрывы страниц)
 all_words = []
 page_offset_y = 0.0
 with pdfplumber.open(best_pdf_path) as pdf:
@@ -83,13 +104,11 @@ with pdfplumber.open(best_pdf_path) as pdf:
             all_words.append(w_copy)
         page_offset_y += page.height + 20.0
 
-# 1. Находим заголовок группы РУ-1 / ТЭ-1
 ru_words = [w for w in all_words if "РУ-1" in w["text"]]
 if not ru_words:
     raise RuntimeError("Не найдена строка РУ-1 в тексте PDF")
 header_y = ru_words[0]["gy0"]
 
-# 2. Находим нижнюю границу блока (следующая группа ниже по Y)
 next_group_ys = [
     w["gy0"] for w in all_words
     if w["gy0"] > header_y + 25
@@ -99,10 +118,8 @@ next_group_ys = [
 ]
 end_y = min(next_group_ys) if next_group_ys else page_offset_y
 
-# Фильтруем слова только нашего блока
 block_words = [w for w in all_words if header_y + 8 <= w["gy0"] < end_y - 3]
 
-# 3. Определяем границы колонок дней по шапке (понедельник..суббота)
 day_headers = []
 for idx, d_name in enumerate(day_ru):
     matches = [w for w in block_words if d_name in w["text"].lower() and w["gy0"] < header_y + 45]
@@ -110,7 +127,6 @@ for idx, d_name in enumerate(day_ru):
         day_headers.append((matches[0]["x0"], idx, days_keys[idx]))
 day_headers.sort(key=lambda x: x[0])
 
-# Находим X-координату колонки "Время", чтобы отсечь левый край первого дня
 time_hdr = [w for w in block_words if w["text"] == "Время" and w["gy0"] < header_y + 45]
 left_edge = (time_hdr[0]["x1"] + 2) if time_hdr else (day_headers[0][0] - 45)
 
@@ -120,7 +136,6 @@ for i, (x_pos, d_idx, d_key) in enumerate(day_headers):
     x_max = 9999.0 if i == len(day_headers) - 1 else (x_pos + day_headers[i + 1][0]) / 2.0
     col_bounds.append((d_key, x_min, x_max))
 
-# 4. Находим Y-координаты начала каждой пары (по времени 9:00, 10:35, 12:30, 14:05...)
 pair_anchors = []
 for w in block_words:
     if w["x0"] < left_edge + 15:
@@ -131,7 +146,6 @@ for w in block_words:
                 pair_anchors.append((p_num, w["gy0"]))
 pair_anchors.sort(key=lambda x: x[1])
 
-# 5. Собираем предмет и кабинет в каждом прямоугольнике (пара × день)
 for idx, (p_num, y_anchor) in enumerate(pair_anchors):
     y_min = y_anchor - 18.0
     y_max = (pair_anchors[idx + 1][1] - 18.0) if idx + 1 < len(pair_anchors) else (end_y - 3.0)
@@ -141,10 +155,8 @@ for idx, (p_num, y_anchor) in enumerate(pair_anchors):
             w for w in block_words
             if y_min <= w["gy0"] < y_max and x_min <= (w["x0"] + w["x1"]) / 2.0 <= x_max
         ]
-        # Сортируем слова сверху вниз, слева направо
         cell_words.sort(key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
 
-        # Кабинет всегда стоит у правого края ячейки дня (x > x_max - 28)
         room_parts = []
         subj_parts = []
         for w in cell_words:
@@ -153,12 +165,13 @@ for idx, (p_num, y_anchor) in enumerate(pair_anchors):
             else:
                 subj_parts.append(w["text"])
 
-        subj_clean = clean_subject(" ".join(subj_parts))
+        subj_clean, note_clean = parse_subject_and_note(" ".join(subj_parts))
         room_clean = "".join(room_parts)
         schedule[d_key].append({
             "num": p_num,
             "subject": subj_clean,
-            "room": room_clean
+            "room": room_clean,
+            "note": note_clean
         })
 
 with open("schedule.json", "w", encoding="utf-8") as f:
