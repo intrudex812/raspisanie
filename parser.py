@@ -15,15 +15,15 @@ pdfs = list(dict.fromkeys(raw_pdfs))
 if not pdfs:
     raise RuntimeError("PDF не найден на странице")
 
-TIME_TO_PAIR = {
-    "9:00": 1, "09:00": 1,
-    "10:35": 2,
-    "12:30": 3,
-    "14:05": 4,
-    "15:40": 5,
-    "17:05": 6,
-    "18:30": 7,
-}
+TIME_PATTERNS = [
+    (r"\b0?9[:.]00\b", 1),
+    (r"\b10[:.]35\b", 2),
+    (r"\b12[:.]30\b", 3),
+    (r"\b14[:.]05\b", 4),
+    (r"\b15[:.]40\b", 5),
+    (r"\b17[:.]05\b", 6),
+    (r"\b18[:.]30\b", 7),
+]
 
 def extract_dates(text):
     found = []
@@ -62,14 +62,19 @@ period_title = ""
 if len(best_dates) >= 2:
     period_title = f"с {best_dates[0].strftime('%d.%m.%Y')} по {best_dates[-1].strftime('%d.%m.%Y')}"
 
-def detect_pair_num(first_cell):
-    c = first_cell.strip()
-    if c in ["1", "2", "3", "4", "5", "6", "7"]:
-        return int(c)
-    for t_str, p_num in TIME_TO_PAIR.items():
-        if c.startswith(t_str):
-            return p_num
-    return None
+def find_pair_and_start_col(cells):
+    # Ищем время пары в 0-й или 1-й колонке (на 2-й странице PDF слева может появиться пустой отступ)
+    for col_idx in range(min(2, len(cells))):
+        cell = cells[col_idx]
+        for rx, p_num in TIME_PATTERNS:
+            if re.search(rx, cell):
+                return p_num, col_idx + 1
+    # Запасной вариант под старый формат с номером пары в 0-й колонке
+    if cells and cells[0].strip() in ["1", "2", "3", "4", "5", "6", "7"]:
+        p_num = int(cells[0].strip())
+        start_col = 2 if (len(cells) > 1 and re.search(r"\d{1,2}[:.]\d{2}", cells[1])) else 1
+        return p_num, start_col
+    return None, None
 
 def clean_subject(raw):
     if not raw:
@@ -79,41 +84,43 @@ def clean_subject(raw):
     s = re.sub(r"\s+", " ", s).strip(" ,.-")
     return s if s else "—"
 
-# Выносим состояние за пределы цикла по таблицам, чтобы не терять группу при разрыве страницы PDF
 in_target = False
 num_days = 5
+table_settings = {
+    "vertical_strategy": "lines",
+    "horizontal_strategy": "lines",
+    "snap_tolerance": 5,
+    "join_tolerance": 5,
+}
 
 with pdfplumber.open(best_pdf_path) as pdf:
     for page in pdf.pages:
-        for table in page.extract_tables():
+        tables = page.extract_tables(table_settings=table_settings) or page.extract_tables()
+        for table in tables:
             for row in table:
                 cells = [re.sub(r"\s+", " ", (c or "")).strip() for c in row]
                 row_str = " ".join(cells)
 
-                # Находим заголовок нашей группы
                 if "РУ-1" in row_str and "ТЭ-1" in row_str:
                     in_target = True
                     continue
 
                 if in_target:
-                    if "Время" in cells[:2] or "Пара" in cells[:2]:
+                    if any("Время" in c or "Пара" in c for c in cells[:3]):
                         num_days = 6 if "суббота" in row_str.lower() else 5
                         continue
 
-                    pair_num = detect_pair_num(cells[0]) if cells else None
+                    pair_num, start_col = find_pair_and_start_col(cells)
 
-                    # Проверяем, не начался ли заголовок ДРУГОЙ группы (например, "ПК-2", "ТЭ-2", "Ю-1" и т.д.)
+                    # Выходим из блока только если встретили явный заголовок другой группы
                     if pair_num is None:
                         non_empty = [c for c in cells if c]
-                        # Заголовок группы обычно занимает 1-2 непустые ячейки в строке и содержит код группы
-                        if 1 <= len(non_empty) <= 3 and any(re.search(r"[А-ЯЁ]{1,4}-\d", c) for c in non_empty):
+                        if 1 <= len(non_empty) <= 3 and any(re.search(r"[А-ЯЁ]{1,5}-\d", c) for c in non_empty):
                             if not ("РУ-1" in row_str and "ТЭ-1" in row_str):
                                 in_target = False
                                 continue
 
                     if pair_num is not None:
-                        start_col = 2 if (len(cells) > 1 and re.match(r"^\d{1,2}[:.]\d{2}", cells[1])) else 1
-
                         for d_idx in range(num_days):
                             d_key = days_keys[d_idx]
                             subj_idx = start_col + d_idx * 2
@@ -125,10 +132,9 @@ with pdfplumber.open(best_pdf_path) as pdf:
                                 schedule[d_key].append({
                                     "num": pair_num,
                                     "subject": clean_subject(subj),
-                                    "room": room.strip()
+                                    "room": re.sub(r"\s+", "", room)
                                 })
 
-# Сортируем пары внутри каждого дня по номеру (1, 2, 3, 4...)
 for d_key in days_keys:
     schedule[d_key].sort(key=lambda x: x["num"])
 
