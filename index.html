@@ -142,7 +142,7 @@
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: 1.12fr 1fr;
     gap: 11px;
   }
 
@@ -197,7 +197,7 @@
   .meta-line {
     font-size: 11px;
     font-weight: 600;
-    margin-top: 6px;
+    margin-top: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -222,9 +222,9 @@
   }
 
   .main-title {
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 800;
-    line-height: 1.12;
+    line-height: 1.1;
     letter-spacing: -0.025em;
     margin-top: 2px;
     color: #ffffff;
@@ -237,6 +237,31 @@
 
   body.mode-break .main-title {
     color: #6ee7b7;
+  }
+
+  .note-badge {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    color: #fcd34d;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    width: fit-content;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note-badge.visible {
+    display: inline-flex;
   }
 
   .bottom-row {
@@ -354,7 +379,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 5px;
     padding: 4px 7px;
     border-radius: 9px;
     background: rgba(255, 255, 255, 0.04);
@@ -399,7 +424,7 @@
   .pill-left {
     display: flex;
     align-items: center;
-    gap: 5.5px;
+    gap: 5px;
     min-width: 0;
     overflow: hidden;
   }
@@ -423,6 +448,23 @@
     text-overflow: ellipsis;
   }
 
+  .pill-tags {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .pill-note {
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 1.5px 4px;
+    border-radius: 4px;
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    text-transform: uppercase;
+  }
+
   .pill-room {
     font-size: 9.5px;
     font-weight: 700;
@@ -430,7 +472,6 @@
     border-radius: 5px;
     background: rgba(255, 255, 255, 0.07);
     color: #cbd5e1;
-    flex-shrink: 0;
   }
 
   .pill-row.active .pill-room,
@@ -462,6 +503,7 @@
           <span class="meta-sub" id="subText"></span>
         </div>
         <div class="main-title" id="mainTitle">...</div>
+        <div class="note-badge" id="noteBadge"></div>
       </div>
 
       <div class="bottom-row">
@@ -501,8 +543,8 @@
 </div>
 
 <script>
-const JSON_URL = "https://raw.githubusercontent.com/intrudex812/raspisanie/main/schedule.json";
-const CACHE_KEY = "ktmops_ru1_te1_cache_v1";
+const JSON_URL = "https://intrudex812.github.io/raspisanie/schedule.json";
+const CACHE_KEY = "ktmops_ru1_te1_cache_v2";
 
 const BELL_SLOTS = [
   { pair: 1, half: 1, start: "09:00", end: "09:40" },
@@ -558,6 +600,18 @@ function shortName(subj) {
   return s.length > 15 ? s.slice(0, 14) + "…" : s;
 }
 
+function shortNote(note) {
+  if (!note) return "";
+  const n = note.toLowerCase();
+  if (n.includes("семестр")) return "сем";
+  if (n.includes("диф")) return "диф";
+  if (n.includes("зач")) return "зач";
+  if (n.includes("экз")) return "экз";
+  if (n.includes("контр")) return "к/р";
+  if (n.includes("практ")) return "п/р";
+  return note.slice(0, 4);
+}
+
 function fmtItem(item) {
   if (!hasSubject(item)) return "—";
   const name = shortName(item.subject);
@@ -566,6 +620,17 @@ function fmtItem(item) {
 
 function pairPrefix(pairNum) {
   return pairNum === 2 ? `Ко ${pairNum}-й паре` : `К ${pairNum}-й паре`;
+}
+
+function setNoteBadge(noteText) {
+  const el = document.getElementById("noteBadge");
+  if (noteText && noteText.trim()) {
+    el.textContent = "⚡ " + noteText.trim();
+    el.classList.add("visible");
+  } else {
+    el.textContent = "";
+    el.classList.remove("visible");
+  }
 }
 
 function setRing(remain, total, timeStr = null, unitStr = "мин") {
@@ -651,7 +716,6 @@ function render() {
     }
   }
 
-  // Если пары на сегодня закончились или сегодня выходной — ищем следующий учебный день
   let displayDow = dow;
   let displayInfo = todayInfo;
   let nextDayOffset = 0;
@@ -693,6 +757,7 @@ function render() {
     badgeEl.textContent = `ПАРА ${nextSlot.pair}`;
     subEl.textContent = it.room ? `· каб. ${it.room}` : "";
     titleEl.textContent = shortName(it.subject);
+    setNoteBadge(it.note);
     nextLabelEl.textContent = `Начало в ${nextSlot.start}`;
     nextSubjEl.textContent = pairPrefix(nextSlot.pair);
     setRing(null, 0, nextSlot.start, "старт");
@@ -700,6 +765,7 @@ function render() {
     badgeEl.textContent = "ВЫХОДНОЙ";
     subEl.textContent = "";
     titleEl.textContent = "Пар нет";
+    setNoteBadge("");
     nextLabelEl.textContent = "Отдыхай";
     nextSubjEl.textContent = "Расписание ждём";
     setRing(null, 0);
@@ -709,6 +775,7 @@ function render() {
     badgeEl.textContent = `ПАРА ${nextSlot.pair}`;
     subEl.textContent = it.room ? `· каб. ${it.room} · в ${nextSlot.start}` : `· старт в ${nextSlot.start}`;
     titleEl.textContent = shortName(it.subject);
+    setNoteBadge(it.note);
     nextLabelEl.textContent = `${pairPrefix(nextSlot.pair)}:`;
     nextSubjEl.textContent = `через ${diff} мин`;
     if (diff > 99) {
@@ -727,6 +794,7 @@ function render() {
     badgeEl.textContent = `ПАРА ${currentSlot.pair}${halfTxt}`;
     subEl.textContent = it.room ? `· каб. ${it.room} · до ${currentSlot.end}` : `· до ${currentSlot.end}`;
     titleEl.textContent = shortName(it.subject);
+    setNoteBadge(it.note);
 
     if (nextSlot) {
       const nextIt = displayInfo.byPair[nextSlot.pair];
@@ -752,6 +820,7 @@ function render() {
     badgeEl.textContent = total <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА";
     subEl.textContent = nextIt.room ? `· каб. ${nextIt.room} · в ${nextSlot.start}` : `· звонок в ${nextSlot.start}`;
     titleEl.textContent = "Перемена";
+    setNoteBadge(nextIt.note ? `Далее: ${nextIt.note}` : "");
 
     if (prevSlot.pair === nextSlot.pair) {
       nextLabelEl.textContent = "Продолжение:";
@@ -765,12 +834,12 @@ function render() {
     badgeEl.textContent = "КОНЕЦ ДНЯ";
     subEl.textContent = "";
     titleEl.textContent = "Пары всё";
+    setNoteBadge("");
     nextLabelEl.textContent = "На сегодня";
     nextSubjEl.textContent = "Свободен";
     setRing(null, 0);
   }
 
-  // Правая колонка со списком пар целевого дня
   const byPair = displayInfo.byPair;
   const maxPair = Math.max(4, ...Object.keys(byPair).map(Number));
   const rightEl = document.getElementById("rightList");
@@ -809,11 +878,25 @@ function render() {
     leftPart.appendChild(nameSpan);
     row.appendChild(leftPart);
 
-    if (!isEmpty && it.room) {
-      const roomBadge = document.createElement("span");
-      roomBadge.className = "pill-room";
-      roomBadge.textContent = it.room;
-      row.appendChild(roomBadge);
+    if (!isEmpty) {
+      const tags = document.createElement("div");
+      tags.className = "pill-tags";
+
+      if (it.note) {
+        const noteSpan = document.createElement("span");
+        noteSpan.className = "pill-note";
+        noteSpan.textContent = shortNote(it.note);
+        tags.appendChild(noteSpan);
+      }
+
+      if (it.room) {
+        const roomBadge = document.createElement("span");
+        roomBadge.className = "pill-room";
+        roomBadge.textContent = it.room;
+        tags.appendChild(roomBadge);
+      }
+
+      if (tags.children.length > 0) row.appendChild(tags);
     }
 
     rightEl.appendChild(row);
