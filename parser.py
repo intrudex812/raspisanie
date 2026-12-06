@@ -63,17 +63,15 @@ if len(best_dates) >= 2:
     period_title = f"с {best_dates[0].strftime('%d.%m.%Y')} по {best_dates[-1].strftime('%d.%m.%Y')}"
 
 def find_pair_and_start_col(cells):
-    # Ищем время пары в 0-й или 1-й колонке (на 2-й странице PDF слева может появиться пустой отступ)
     for col_idx in range(min(2, len(cells))):
-        cell = cells[col_idx]
+        if cells[col_idx].strip() in ["1", "2", "3", "4", "5", "6", "7"]:
+            p_num = int(cells[col_idx].strip())
+            start_col = col_idx + 2 if (len(cells) > col_idx + 1 and re.search(r"\d{1,2}[:.]\d{2}", cells[col_idx + 1])) else col_idx + 1
+            return p_num, start_col
+    for col_idx in range(min(2, len(cells))):
         for rx, p_num in TIME_PATTERNS:
-            if re.search(rx, cell):
+            if re.search(rx, cells[col_idx]):
                 return p_num, col_idx + 1
-    # Запасной вариант под старый формат с номером пары в 0-й колонке
-    if cells and cells[0].strip() in ["1", "2", "3", "4", "5", "6", "7"]:
-        p_num = int(cells[0].strip())
-        start_col = 2 if (len(cells) > 1 and re.search(r"\d{1,2}[:.]\d{2}", cells[1])) else 1
-        return p_num, start_col
     return None, None
 
 def clean_subject(raw):
@@ -88,7 +86,7 @@ in_target = False
 num_days = 5
 table_settings = {
     "vertical_strategy": "lines",
-    "horizontal_strategy": "lines",
+    "horizontal_strategy": "text",
     "snap_tolerance": 5,
     "join_tolerance": 5,
 }
@@ -112,7 +110,6 @@ with pdfplumber.open(best_pdf_path) as pdf:
 
                     pair_num, start_col = find_pair_and_start_col(cells)
 
-                    # Выходим из блока только если встретили явный заголовок другой группы
                     if pair_num is None:
                         non_empty = [c for c in cells if c]
                         if 1 <= len(non_empty) <= 3 and any(re.search(r"[А-ЯЁ]{1,5}-\d", c) for c in non_empty):
