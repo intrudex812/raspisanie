@@ -65,23 +65,33 @@ NOTE_PATTERNS = [
     (r"дистант|онлайн", "дистант"),
 ]
 
-def parse_subject_and_note(raw):
+def parse_subject_teacher_note(raw):
     if not raw:
-        return "—", ""
-    # Вытаскиваем важные пометки до очистки
+        return "—", "", ""
+
     notes = []
     for rx, label in NOTE_PATTERNS:
         if re.search(rx, raw, re.I) and label not in notes:
             notes.append(label)
 
-    # Убираем ФИО преподавателя в скобках
+    # Извлекаем ФИО преподавателя из скобок до их удаления
+    teachers = []
+    for grp in re.findall(r"\(([^)]+)\)", raw):
+        cleaned = re.sub(r"\s+", " ", grp).strip(" ,;-")
+        # Пропускаем, если в скобках была только пометка (например, "(дистант)")
+        test_only_note = cleaned
+        for rx, _ in NOTE_PATTERNS:
+            test_only_note = re.sub(rx, "", test_only_note, flags=re.I)
+        test_only_note = test_only_note.strip(" ,;.-")
+        if len(test_only_note) >= 3 and test_only_note not in teachers:
+            teachers.append(test_only_note)
+
     s = re.sub(r"\([^)]*\)", "", raw)
-    # Убираем сами слова-пометки из названия предмета, чтобы не дублировались
     for rx, _ in NOTE_PATTERNS:
         s = re.sub(r"[,;:\-\s]*" + rx + r"[,;:\-\s]*", " ", s, flags=re.I)
 
     s = re.sub(r"\s+", " ", s).strip(" ,.-")
-    return (s if s else "—"), ", ".join(notes)
+    return (s if s else "—"), ", ".join(teachers), ", ".join(notes)
 
 TIME_TO_PAIR = {
     "9:00": 1, "09:00": 1,
@@ -165,12 +175,13 @@ for idx, (p_num, y_anchor) in enumerate(pair_anchors):
             else:
                 subj_parts.append(w["text"])
 
-        subj_clean, note_clean = parse_subject_and_note(" ".join(subj_parts))
+        subj_clean, teacher_clean, note_clean = parse_subject_teacher_note(" ".join(subj_parts))
         room_clean = "".join(room_parts)
         schedule[d_key].append({
             "num": p_num,
             "subject": subj_clean,
             "room": room_clean,
+            "teacher": teacher_clean,
             "note": note_clean
         })
 
