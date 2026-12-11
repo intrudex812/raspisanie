@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Расписание">
+<title>Расписание РУ-1 / ТЭ-1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07120e;
+    --card: #0f2019;
+    --card-alt: #172f25;
+    --border: #25483a;
+    --text: #f4fbf7;
+    --text-sec: #9bc2b1;
+    --text-muted: #638978;
+    --accent: #f59e0b;
+    --accent-fg: #111113;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --card-alpha: 0.84;
+    --card-radius: 20px;
+    --border-w: 1px;
+    --font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-scale: 1;
+    --anim-dur: 0.28s;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-family);
+    font-size: calc(15px * var(--font-scale));
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body.no-anim * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .layer-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #bgCanvas { z-index: 0; }
+  #fxCanvas { z-index: 4; }
+  #garlandCanvas { z-index: 5; }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 12px) + 14px) 16px calc(env(safe-area-inset-bottom, 16px) + 34px);
+    transition: padding-top var(--anim-dur) ease;
+  }
+  body.has-garland .app-shell {
+    padding-top: calc(env(safe-area-inset-top, 12px) + 34px);
+  }
+
+  /* Header */
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .group-title {
+    font-size: 1.55em;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .period-sub {
+    font-size: 0.8em;
+    color: var(--text-sec);
+    margin-top: 3px;
+  }
+  .icon-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: var(--border-w) solid var(--border);
+    background: color-mix(in srgb, var(--card) calc(var(--card-alpha) * 100%), transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn .badge-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Glass / Snow Card */
+  .card {
+    position: relative;
+    border-radius: var(--card-radius);
+    border: var(--border-w) solid var(--border);
+    background: color-mix(in srgb, var(--card) calc(var(--card-alpha) * 100%), transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+    transition: transform var(--anim-dur) ease, opacity var(--anim-dur) ease;
+  }
+  .card + .card, .section-gap { margin-top: 14px; }
+
+  .snow-cap {
+    display: none;
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 100%;
+    height: 15px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  body.snow-caps .snow-cap { display: block; }
+  body.snow-caps .card.has-snow > .card-inner { padding-top: 20px; }
+
+  /* Photo Banner */
+  .photo-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+  .photo-banner:active { transform: scale(0.985); }
+  .dot-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .photo-banner-text { flex: 1; font-size: 0.85em; font-weight: 700; }
+  .photo-banner-link { font-size: 0.82em; font-weight: 700; color: var(--accent); }
+
+  /* Hero Card */
+  .hero-inner { padding: 16px 18px; }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.72em;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-sec);
+    text-transform: uppercase;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hero-clock {
+    font-size: 0.88em;
+    font-weight: 700;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-title {
+    font-size: 1.9em;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    margin-top: 10px;
+  }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .hero-pair {
+    font-size: 0.88em;
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-room {
+    font-size: 0.78em;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+  }
+  .hero-teacher {
+    font-size: 0.84em;
+    color: var(--text-sec);
+    margin-top: 5px;
+  }
+  .note-tag {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.7em;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 42%, transparent);
+  }
+  .hero-div {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0 12px;
+  }
+  .hero-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-remain {
+    font-size: 1.2em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-next {
+    font-size: 0.85em;
+    color: var(--text-sec);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--card-alt);
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Sliding Day Tabs */
+  .day-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    padding: 4px;
+    margin-top: 16px;
+    border-radius: calc(var(--card-radius) * 0.78);
+    border: var(--border-w) solid var(--border);
+    background: color-mix(in srgb, var(--card) calc(var(--card-alpha) * 100%), transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    user-select: none;
+  }
+  .day-pill-bg {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 6);
+    border-radius: calc(var(--card-radius) * 0.62);
+    background: var(--accent);
+    transition: transform var(--anim-dur) cubic-bezier(0.34, 1.35, 0.64, 1);
+    z-index: 0;
+  }
+  .day-tab {
+    position: relative;
+    z-index: 1;
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.84em;
+    font-weight: 800;
+    color: var(--text-sec);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .day-tab.active { color: var(--accent-fg); }
+  .day-tab .today-dot {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .day-tab.active .today-dot { background: var(--accent-fg); }
+
+  /* Section Header */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 3px 8px;
+    font-size: 0.74em;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  /* Lesson Rows */
+  .lesson-list {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .lesson-row {
+    display: flex;
+    align-items: center;
+    padding: 13px 14px;
+    gap: 11px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.14s ease;
+  }
+  .lesson-row:active { transform: scale(0.985); }
+  .lesson-row + .lesson-row {
+    border-top: 1px solid var(--border);
+  }
+  .lesson-row.past { opacity: 0.5; }
+  .lesson-row.empty { opacity: 0.42; }
+  .lesson-row.highlight {
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .lesson-time {
+    width: 44px;
+    text-align: right;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .lesson-time .t-start { font-size: 0.84em; font-weight: 700; color: var(--text-sec); }
+  .lesson-row.highlight .lesson-time .t-start { color: var(--text); }
+  .lesson-time .t-end { font-size: 0.74em; color: var(--text-muted); margin-top: 1px; }
+
+  .lesson-strip {
+    width: 2px;
+    height: 34px;
+    border-radius: 99px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .lesson-row.highlight .lesson-strip { width: 3.5px; background: var(--accent); }
+  .lesson-row.past .lesson-strip { background: var(--text-muted); }
+
+  .lesson-mid { flex: 1; min-width: 0; }
+  .lesson-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lesson-num {
+    font-size: 0.68em;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .lesson-row.highlight .lesson-num { color: var(--accent); }
+  .live-chip {
+    font-size: 0.62em;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 1.5px 6px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+  .ov-chip {
+    font-size: 0.6em;
+    font-weight: 800;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .lesson-subj {
+    font-size: 1em;
+    font-weight: 500;
+    margin-top: 2px;
+    line-height: 1.22;
+  }
+  .lesson-row.highlight .lesson-subj { font-weight: 800; }
+  .lesson-teacher {
+    font-size: 0.78em;
+    color: var(--text-sec);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .room-badge {
+    min-width: 34px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.84em;
+    font-weight: 700;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .lesson-row.highlight .room-badge { color: var(--text); }
+
+  /* Bells Card */
+  .bells-inner { padding: 8px 14px 10px; }
+  .bell-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px;
+    gap: 8px;
+  }
+  .bell-row + .bell-row { border-top: 1px solid var(--border); }
+  .bell-row.is-break {
+    padding: 6px 6px;
+    background: color-mix(in srgb, var(--card-alt) 55%, transparent);
+  }
+  .bell-row.is-lunch {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--success) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+    margin: 3px 0;
+  }
+  .bell-title { font-size: 0.86em; font-weight: 700; }
+  .bell-row.is-break .bell-title { font-size: 0.78em; font-weight: 600; color: var(--text-sec); }
+  .bell-row.is-lunch .bell-title, .bell-row.is-lunch .bell-time { color: var(--success); font-weight: 700; }
+  .bell-sub { font-size: 0.68em; color: var(--text-muted); margin-top: 1px; }
+  .bell-time { font-size: 0.8em; color: var(--text-sec); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Modals & Sheets */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    width: 100%;
+    max-width: 500px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    border-radius: 22px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 18px 18px calc(env(safe-area-inset-bottom, 12px) + 18px);
+    animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .modal-title { font-size: 1.15em; font-weight: 800; }
+  .modal-close {
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.82em;
+    cursor: pointer;
+  }
+
+  /* Fullscreen Settings Drawer */
+  .settings-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: none;
+    flex-direction: column;
+  }
+  .settings-screen.open { display: flex; }
+  .settings-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 12px) + 10px) 16px 12px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+  .settings-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px calc(env(safe-area-inset-bottom, 16px) + 32px);
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .set-sec-title {
+    font-size: 0.72em;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    margin: 16px 2px 8px;
+    text-transform: uppercase;
+  }
+  .set-card {
+    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .sub-lbl {
+    font-size: 0.8em;
+    font-weight: 700;
+    color: var(--text-sec);
+    margin: 12px 0 7px;
+  }
+  .sub-lbl:first-child { margin-top: 0; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .row-flex { display: flex; gap: 8px; align-items: center; }
+
+  .chip-btn {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--text-sec);
+    font-size: 0.76em;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+  }
+  .chip-btn.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, var(--card-alt));
+    color: var(--text);
+  }
+  .theme-swatch {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    flex-shrink: 0;
+  }
+  .color-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    margin: 0 auto;
+    cursor: pointer;
+  }
+  .color-dot.active { border-color: var(--text); transform: scale(1.1); }
+
+  .field {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88em;
+    outline: none;
+  }
+  .field:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.84em;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  .btn.full { width: 100%; }
+
+  .slider-row { margin-top: 12px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82em;
+    color: var(--text-sec);
+    margin-bottom: 4px;
+  }
+  .slider-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0 2px;
+    font-size: 0.88em;
+  }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 25px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--text-sec);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .switch-track::after { transform: translateX(19px); background: var(--accent-fg); }
+
+  /* Fullscreen Photo Viewer */
+  .photo-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(5, 5, 8, 0.96);
+    display: none;
+    flex-direction: column;
+  }
+  .photo-viewer.open { display: flex; }
+  .pv-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top, 12px) + 10px) 16px 12px;
+  }
+  .pv-stage {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .pv-stage img { max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 16px) + 22px);
+    transform: translateX(-50%) translateY(20px);
+    z-index: 60;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    font-size: 0.84em;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas" class="layer-canvas"></canvas>
+<canvas id="fxCanvas" class="layer-canvas"></canvas>
+<canvas id="garlandCanvas" class="layer-canvas"></canvas>
+
+<div class="app-shell">
+  <div class="top-header">
+    <div>
+      <div class="group-title" id="groupTitle">РУ-1 / ТЭ-1</div>
+      <div class="period-sub" id="periodSub">Загрузка расписания...</div>
+    </div>
+    <div class="icon-actions">
+      <button class="icon-btn" id="btnPhoto" title="Фото и замены">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span class="badge-dot" id="photoDot" style="display:none"></span>
+      </button>
+      <button class="icon-btn" id="btnRefresh" title="Обновить">
+        <svg id="refreshSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Кастомизация">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card photo-banner" id="photoBanner" style="display:none">
+    <span class="dot-indicator"></span>
+    <span class="photo-banner-text" id="photoBannerText">Применены правки с фото</span>
+    <span class="photo-banner-link">Управление →</span>
+  </div>
+
+  <div class="card has-snow" id="heroCard">
+    <svg class="snow-cap" viewBox="0 0 400 18" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,8 Q375,14 350,7 Q320,16 285,9 Q250,15 215,7 Q180,17 140,8 Q100,15 65,9 Q30,14 0,7 Z" fill="rgba(235,246,255,0.92)"/>
+      <path d="M0,7 Q30,14 65,9 Q100,15 140,8 Q180,17 215,7 Q250,15 285,9 Q320,16 350,7 Q375,14 400,8 L400,11 Q375,17 350,10 Q320,18 285,12 Q250,17 215,10 Q180,18 140,11 Q100,17 65,12 Q30,16 0,10 Z" fill="rgba(125,190,245,0.28)"/>
+    </svg>
+    <div class="card-inner hero-inner">
+      <div class="hero-top">
+        <div class="hero-status">
+          <span class="dot-indicator" id="heroDot"></span>
+          <span id="heroHeader">ЗАГРУЗКА</span>
+        </div>
+        <div class="hero-clock" id="heroClock">00:00</div>
+      </div>
+      <div class="hero-title" id="heroTitle">...</div>
+      <div class="hero-meta">
+        <span class="hero-pair" id="heroPair"></span>
+        <span class="hero-room" id="heroRoom" style="display:none"></span>
+      </div>
+      <div class="hero-teacher" id="heroTeacher" style="display:none"></div>
+      <div class="note-tag" id="heroNote" style="display:none"></div>
+      <div class="hero-div"></div>
+      <div class="hero-bottom">
+        <div class="hero-remain" id="heroRemain">—</div>
+        <div class="hero-next" id="heroNext">Далее: —</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="heroBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="day-tabs" id="dayTabs">
+    <div class="day-pill-bg" id="dayPillBg"></div>
+  </div>
+
+  <div class="section-head">
+    <span id="daySectionTitle">РАСПИСАНИЕ</span>
+    <span id="dayCountLabel"></span>
+  </div>
+
+  <div class="card has-snow">
+    <svg class="snow-cap" viewBox="0 0 400 18" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,7 Q360,15 320,8 Q280,16 240,8 Q200,15 160,9 Q120,16 80,7 Q40,15 0,8 Z" fill="rgba(235,246,255,0.9)"/>
+    </svg>
+    <div class="card-inner lesson-list" id="lessonList"></div>
+  </div>
+
+  <div id="bellsSection">
+    <div class="section-head">
+      <span>ЗВОНКИ И ПЕРЕМЕНЫ</span>
+      <span>1–7 пара</span>
+    </div>
+    <div class="card has-snow">
+      <svg class="snow-cap" viewBox="0 0 400 18" preserveAspectRatio="none">
+        <path d="M0,0 L400,0 L400,8 Q350,15 300,7 Q250,15 200,9 Q150,16 100,8 Q50,15 0,7 Z" fill="rgba(235,246,255,0.9)"/>
+      </svg>
+      <div class="card-inner bells-inner" id="bellsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lesson Detail / Edit Modal -->
+<div class="modal-backdrop" id="lessonModal">
+  <div class="modal-sheet" id="lessonModalBody"></div>
+</div>
+
+<!-- Photo & OCR Modal -->
+<div class="modal-backdrop" id="photoModal">
+  <div class="modal-sheet" id="photoModalBody"></div>
+</div>
+
+<!-- Settings Fullscreen -->
+<div class="settings-screen" id="settingsScreen">
+  <div class="settings-bar">
+    <button class="modal-close" id="btnCloseSettings">← Назад</button>
+    <strong style="font-size:1.05em">Кастомизация</strong>
+    <button class="modal-close" id="btnResetSettings">Сброс</button>
+  </div>
+  <div class="settings-body" id="settingsBody"></div>
+</div>
+
+<!-- Fullscreen Photo Viewer -->
+<div class="photo-viewer" id="photoViewer">
+  <div class="pv-bar">
+    <strong style="color:#fff">Фото расписания</strong>
+    <div class="row-flex">
+      <button class="btn primary" id="pvOcrBtn">Распознать</button>
+      <button class="btn" id="pvCloseBtn">Закрыть</button>
+    </div>
+  </div>
+  <div class="pv-stage"><img id="pvImg" alt="Расписание"></div>
+</div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="inputSchedulePhoto" accept="image/*" style="display:none">
+<input type="file" id="inputBgPhoto" accept="image/*" style="display:none">
+<input type="file" id="inputCustomFont" accept=".ttf,.otf,font/ttf,font/otf" style="display:none">
+
+<div class="toast" id="toast"></div>
+
+<script>
+const THEMES = {
+  new_year: { title:"Новый год", light:false, bg:"#07120e", card:"#0f2019", cardAlt:"#172f25", border:"#25483a", text:"#f4fbf7", sec:"#9bc2b1", muted:"#638978", accent:"#f59e0b", success:"#34d399", warning:"#fbbf24", a1:"#10b981", a2:"#ef4444", a3:"#f59e0b" },
+  crimson:  { title:"Crimson",   light:false, bg:"#060304", card:"#14070a", cardAlt:"#220b11", border:"#451824", text:"#ffd6e0", sec:"#c89aa6", muted:"#8f5d6b", accent:"#ff334b", success:"#ffb6c8", warning:"#fb7185", a1:"#ff2a4b", a2:"#99112a", a3:"#ffa8c0" },
+  obsidian: { title:"Обсидиан",  light:false, bg:"#0b0b0e", card:"#15151a", cardAlt:"#1e1e26", border:"#2b2b35", text:"#f5f5f7", sec:"#a1a1aa", muted:"#6b6b76", accent:"#ff5a1f", success:"#22c55e", warning:"#f59e0b", a1:"#ff5a1f", a2:"#6366f1", a3:"#ec4899" },
+  amoled:   { title:"AMOLED",    light:false, bg:"#000000", card:"#0a0a0d", cardAlt:"#14141a", border:"#22222b", text:"#ffffff", sec:"#a1a1b0", muted:"#5f5f6d", accent:"#38bdf8", success:"#22c55e", warning:"#fbbf24", a1:"#38bdf8", a2:"#818cf8", a3:"#0ea5e9" },
+  paper:    { title:"Светлая",   light:true,  bg:"#f4f2ec", card:"#ffffff", cardAlt:"#eae7df", border:"#dad6cb", text:"#141416", sec:"#575762", muted:"#8a8a95", accent:"#2563eb", success:"#16a34a", warning:"#d97706", a1:"#60a5fa", a2:"#a78bfa", a3:"#34d399" },
+  frost:    { title:"Мороз",     light:true,  bg:"#e8f3fc", card:"#f7fbff", cardAlt:"#dcebf8", border:"#bfd8ee", text:"#0f1e2e", sec:"#47627a", muted:"#7794ae", accent:"#0284c7", success:"#0d9488", warning:"#d97706", a1:"#38bdf8", a2:"#bae6fd", a3:"#818cf8" },
+  cyber:    { title:"Неон",      light:false, bg:"#090616", card:"#130e29", cardAlt:"#1d163c", border:"#332766", text:"#f4f2ff", sec:"#a59cd1", muted:"#6c6399", accent:"#22d3ee", success:"#2dd4bf", warning:"#f472b6", a1:"#22d3ee", a2:"#e879f9", a3:"#6366f1" },
+  sunset:   { title:"Закат",     light:false, bg:"#150910", card:"#22101b", cardAlt:"#301826", border:"#48253a", text:"#fff2f5", sec:"#cfa2b1", muted:"#8d6272", accent:"#fb7185", success:"#34d399", warning:"#fbbf24", a1:"#f97316", a2:"#ec4899", a3:"#a855f7" },
+  sakura:   { title:"Сакура",    light:false, bg:"#160d14", card:"#241521", cardAlt:"#311d2d", border:"#492b43", text:"#fff0f7", sec:"#d6a7c2", muted:"#926881", accent:"#f472b6", success:"#34d399", warning:"#fcd34d", a1:"#f472b6", a2:"#c084fc", a3:"#fb7185" },
+  ocean:    { title:"Океан",     light:false, bg:"#06101b", card:"#0c1c2e", cardAlt:"#132a42", border:"#1e3e5f", text:"#ecf8ff", sec:"#8eb4d0", muted:"#577c99", accent:"#2dd4bf", success:"#2dd4bf", warning:"#fbbf24", a1:"#06b6d4", a2:"#3b82f6", a3:"#14b8a6" },
+  matcha:   { title:"Матча",     light:true,  bg:"#edf3ea", card:"#f9fcf7", cardAlt:"#dfead9", border:"#c5d6bc", text:"#182416", sec:"#4d6249", muted:"#7c9178", accent:"#15803d", success:"#16a34a", warning:"#d97706", a1:"#4ade80", a2:"#a3e635", a3:"#2dd4bf" },
+  matrix:   { title:"Терминал",  light:false, bg:"#030a04", card:"#08160a", cardAlt:"#0f2413", border:"#1b4323", text:"#d9ffe0", sec:"#73bd83", muted:"#3e774b", accent:"#22c55e", success:"#4ade80", warning:"#facc15", a1:"#22c55e", a2:"#10b981", a3:"#16a34a" }
+};
+
+const FONTS = [
+  { id:"sans",      title:"Sans",     css:'"Inter", -apple-system, sans-serif' },
+  { id:"condensed", title:"Compact",  css:'"Oswald", sans-serif' },
+  { id:"mono",      title:"Mono",     css:'"JetBrains Mono", monospace' },
+  { id:"serif",     title:"Serif",    css:'"Playfair Display", serif' },
+  { id:"casual",    title:"Мягкий",   css:'"Rubik", sans-serif' },
+  { id:"cursive",   title:"Рукопись", css:'"Caveat", cursive' },
+  { id:"custom",    title:"Свой TTF", css:'"CustomUserFont", sans-serif' }
+];
+
+const ACCENTS = ["#ff334b","#ff5a1f","#38bdf8","#22d3ee","#6366f1","#a855f7","#ec4899","#f59e0b","#22c55e","#2dd4bf","#a3e635","#f4f4f5"];
+const BG_MODES = [{id:"solid",t:"Однотонный"},{id:"aurora",t:"Перелив"},{id:"gradient",t:"Градиент"},{id:"photo",t:"Фото"}];
+const PARTICLE_MODES = [{id:"none",t:"Выкл"},{id:"snow",t:"Снег"},{id:"stars",t:"Звёзды"},{id:"confetti",t:"Конфетти"},{id:"sakura",t:"Лепестки"},{id:"rain",t:"Дождь"},{id:"fireflies",t:"Искры"}];
+
+const BELL_SLOTS = [
+  { pair:1, half:1, start:"09:00", end:"09:40" },
+  { pair:1, half:2, start:"09:45", end:"10:25" },
+  { pair:2, half:1, start:"10:35", end:"11:15" },
+  { pair:2, half:2, start:"11:20", end:"12:00" },
+  { pair:3, half:1, start:"12:30", end:"13:10" },
+  { pair:3, half:2, start:"13:15", end:"13:55" },
+  { pair:4, half:1, start:"14:05", end:"14:45" },
+  { pair:4, half:2, start:"14:50", end:"15:30" },
+  { pair:5, half:0, start:"15:40", end:"17:00" },
+  { pair:6, half:0, start:"17:05", end:"18:25" },
+  { pair:7, half:0, start:"18:30", end:"19:50" }
+];
+
+const BELL_ROWS = [
+  { t:"1 пара", time:"09:00–09:40 / 09:45–10:25", sub:"5 мин внутри пары", brk:false },
+  { t:"Перемена", time:"10:25–10:35", sub:"10 мин", brk:true },
+  { t:"2 пара", time:"10:35–11:15 / 11:20–12:00", sub:"5 мин внутри пары", brk:false },
+  { t:"Большая перемена (обед)", time:"12:00–12:30", sub:"30 мин", brk:true, lunch:true },
+  { t:"3 пара", time:"12:30–13:10 / 13:15–13:55", sub:"5 мин внутри пары", brk:false },
+  { t:"Перемена", time:"13:55–14:05", sub:"10 мин", brk:true },
+  { t:"4 пара", time:"14:05–14:45 / 14:50–15:30", sub:"5 мин внутри пары", brk:false },
+  { t:"Перемена", time:"15:30–15:40", sub:"10 мин", brk:true },
+  { t:"5 пара", time:"15:40–17:00", sub:"без деления", brk:false },
+  { t:"Перемена", time:"17:00–17:05", sub:"5 мин", brk:true },
+  { t:"6 пара", time:"17:05–18:25", sub:"без деления", brk:false },
+  { t:"Перемена", time:"18:25–18:30", sub:"5 мин", brk:true },
+  { t:"7 пара", time:"18:30–19:50", sub:"без деления", brk:false }
+];
+
+const WEEK_DAYS = [["mon","ПН"],["tue","ВТ"],["wed","СР"],["thu","ЧТ"],["fri","ПТ"],["sat","СБ"]];
+const DAY_KEYS = ["sun","mon","tue","wed","thu","fri","sat"];
+const DAY_NAMES = { sun:"ВОСКРЕСЕНЬЕ", mon:"ПОНЕДЕЛЬНИК", tue:"ВТОРНИК", wed:"СРЕДА", thu:"ЧЕТВЕРГ", fri:"ПЯТНИЦА", sat:"СУББОТА" };
+
+const K_CFG = "ktmops_web_cfg_v1";
+const K_SCHED = "ktmops_web_sched_v1";
+const K_OV = "ktmops_web_overrides_v1";
+const K_TEACHERS = "ktmops_web_teachers_v1";
+const K_BG_PHOTO = "ktmops_web_bg_photo";
+const K_SCHED_PHOTO = "ktmops_web_sched_photo";
+const K_FONT_DATA = "ktmops_web_custom_font";
+
+const DEFAULT_CFG = {
+  theme: "crimson",
+  accent: "#ff334b",
+  bgMode: "aurora",
+  a1: "#ff2a4b", a2: "#99112a", a3: "#ffa8c0",
+  auroraSpeed: 100, auroraIntensity: 75, gradAngle: 135, photoDim: 55,
+  font: "sans", fontScale: 1.0,
+  cardRadius: 20, cardAlpha: 84, borderW: 1,
+  particles: "snow", pCount: 46, pSpeed: 95, pSize: 100,
+  snowCaps: true, garland: false,
+  animations: true, animSpeed: 100,
+  showTeachers: true, showBells: true,
+  groupTitle: "РУ-1 / ТЭ-1",
+  jsonUrl: "./schedule.json",
+  ocrKey: "helloworld"
+};
+
+let cfg = loadCfg();
+let rawSchedule = loadJson(K_SCHED, null);
+let overrides = loadJson(K_OV, {});
+let teacherMap = loadJson(K_TEACHERS, {});
+let selectedDay = null;
+let isOnline = false;
+let bgPhotoImg = null;
+
+function loadJson(key, fb) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch { return fb; }
+}
+function loadCfg() { return { ...DEFAULT_CFG, ...loadJson(K_CFG, {}) }; }
+function saveCfg() { try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch {} }
+function saveOverrides() { try { localStorage.setItem(K_OV, JSON.stringify(overrides)); } catch {} }
+function saveTeachers() { try { localStorage.setItem(K_TEACHERS, JSON.stringify(teacherMap)); } catch {} }
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2300);
+}
+
+function isDarkHex(hex) {
+  const n = parseInt((hex || "#000000").replace("#",""), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299*r + 0.587*g + 0.114*b) < 145;
+}
+function hexRgba(hex, a) {
+  const n = parseInt((hex || "#38bdf8").replace("#",""), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function normKey(s) { return String(s||"").trim().toLowerCase().replace(/[^а-яёa-z0-9]+/g," ").trim(); }
+function toMin(hhmm) { const [h,m] = hhmm.split(":").map(Number); return h*60 + m; }
+function hasSubj(it) {
+  if (!it || !it.subject) return false;
+  const s = String(it.subject).trim().toLowerCase();
+  return s !== "" && s !== "—" && s !== "-" && s !== "нет" && s !== "отмена";
+}
+function shortName(subj) {
+  if (!subj || subj === "—" || subj === "-") return "—";
+  const s = subj.trim();
+  const rules = [
+    [/Основы безопасности и защиты Родины/i,"ОБЗР"], [/Основы проектной деятельности/i,"Проект. деят."],
+    [/Физическая культура/i,"Физ-ра"], [/Родная литература/i,"Родн. лит-ра"], [/Русский язык/i,"Рус. яз."],
+    [/Литература/i,"Лит-ра"], [/Информатика/i,"Информ."], [/Математика/i,"Матем."], [/Краеведение/i,"Краевед."]
+  ];
+  for (const [rx, r] of rules) if (rx.test(s)) return r;
+  return s.length > 18 ? s.slice(0,17) + "…" : s;
+}
+function pairRange(p) {
+  const sl = BELL_SLOTS.filter(s => s.pair === p);
+  return sl.length ? `${sl[0].start}–${sl[sl.length-1].end}` : "";
+}
+function pairStart(p) { return (BELL_SLOTS.find(s => s.pair === p) || {}).start || ""; }
+function pairEnd(p) { const sl = BELL_SLOTS.filter(s => s.pair === p); return sl.length ? sl[sl.length-1].end : ""; }
+function pairDetails(p) {
+  const sl = BELL_SLOTS.filter(s => s.pair === p);
+  if (sl.length === 2) return `1-я пол.: ${sl[0].start}–${sl[0].end} · перемена 5 мин · 2-я пол.: ${sl[1].start}–${sl[1].end}`;
+  return sl[0] ? `Время: ${sl[0].start}–${sl[0].end}` : "";
+}
+
+function getMergedDayItems(dayKey) {
+  const base = (rawSchedule && rawSchedule.days && rawSchedule.days[dayKey]) || [];
+  const ov = overrides[dayKey] || {};
+  const byNum = {};
+  base.forEach(it => byNum[it.num] = { ...it, teacher: it.teacher || "", isOverridden: false });
+  Object.keys(ov).forEach(k => byNum[Number(k)] = { ...ov[k], isOverridden: true });
+  const maxP = Math.max(4, ...Object.keys(byNum).map(Number), 4);
+  const list = [];
+  for (let p = 1; p <= maxP; p++) {
+    const it = byNum[p] || { num:p, subject:"—", room:"", note:"", teacher:"", isOverridden:false };
+    if (hasSubj(it) && !it.teacher) {
+      const nk = normKey(it.subject);
+      if (teacherMap[nk]) it.teacher = teacherMap[nk];
+    }
+    list.push(it);
+  }
+  return list;
+}
+
+function computeState() {
+  const now = new Date();
+  const dow = now.getDay();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  const todayKey = DAY_KEYS[dow];
+
+  const activeSlotsFor = items => {
+    const set = new Set(items.filter(hasSubj).map(x => x.num));
+    return BELL_SLOTS.filter(s => set.has(s.pair));
+  };
+
+  const todayItems = getMergedDayItems(todayKey);
+  const todaySlots = activeSlotsFor(todayItems);
+
+  let mode = "done", curSlot = null, nextSlot = null, prevSlot = null;
+  if (dow === 0 || todaySlots.length === 0) {
+    mode = "weekend";
+  } else {
+    const fStart = toMin(todaySlots[0].start);
+    const lEnd = toMin(todaySlots[todaySlots.length - 1].end);
+    if (nowMin < fStart) { mode = "before"; nextSlot = todaySlots[0]; }
+    else if (nowMin >= lEnd) { mode = "done"; }
+    else {
+      for (let i = 0; i < todaySlots.length; i++) {
+        const s = todaySlots[i], st = toMin(s.start), en = toMin(s.end);
+        if (nowMin >= st && nowMin < en) { mode = "lesson"; curSlot = s; nextSlot = todaySlots[i+1] || null; break; }
+        const nxt = todaySlots[i+1];
+        if (nxt && nowMin >= en && nowMin < toMin(nxt.start)) { mode = "break"; prevSlot = s; nextSlot = nxt; break; }
+      }
+    }
+  }
+
+  let dispDow = dow, dispItems = todayItems, offset = 0;
+  if (mode === "done" || mode === "weekend") {
+    for (let o = 1; o <= 7; o++) {
+      const cd = (dow + o) % 7;
+      const ci = getMergedDayItems(DAY_KEYS[cd]);
+      const cs = activeSlotsFor(ci);
+      if (cs.length) { mode = "nextday"; dispDow = cd; dispItems = ci; offset = o; nextSlot = cs[0]; break; }
+    }
+  }
+
+  const dispKey = DAY_KEYS[dispDow];
+  const dispName = DAY_NAMES[dispKey];
+  const byNum = Object.fromEntries(dispItems.map(i => [i.num, i]));
+  const highlightPair = mode === "lesson" && curSlot ? curSlot.pair : (nextSlot ? nextSlot.pair : null);
+  const pastSet = new Set();
+  if (mode !== "nextday") {
+    dispItems.forEach(it => {
+      if (!hasSubj(it) || it.num === highlightPair) return;
+      if (mode === "done" || (highlightPair !== null && it.num < highlightPair)) pastSet.add(it.num);
+    });
+  }
+
+  const pfx = n => n === 2 ? "Ко 2-й паре" : `К ${n}-й паре`;
+  let header = dispName, title = "Пар нет", pairTxt = "ВЫХОДНОЙ", room = "", teacher = "", note = "", remain = "—", next = "Отдыхай", ratio = 0;
+
+  if (mode === "nextday") {
+    const it = byNum[nextSlot.pair];
+    header = `${offset === 1 ? "ЗАВТРА" : "БЛИЖАЙШАЯ"} · ${dispName}`;
+    title = shortName(it.subject);
+    pairTxt = `ПАРА ${nextSlot.pair} · ${pairRange(nextSlot.pair)}`;
+    room = it.room; teacher = it.teacher; note = it.note;
+    remain = `${nextSlot.start} старт`;
+    next = `Старт в ${nextSlot.start} · ${pfx(nextSlot.pair)}`;
+    ratio = 1;
+  } else if (mode === "before") {
+    const it = byNum[nextSlot.pair], diff = toMin(nextSlot.start) - nowMin;
+    header = `СКОРО СТАРТ · ${dispName}`;
+    title = shortName(it.subject);
+    pairTxt = `ПАРА ${nextSlot.pair} · ${pairRange(nextSlot.pair)}`;
+    room = it.room; teacher = it.teacher; note = it.note;
+    remain = diff > 99 ? `${nextSlot.start} старт` : `${diff} мин`;
+    next = `${pfx(nextSlot.pair)} через ${diff} мин`;
+    ratio = diff > 99 ? 1 : Math.min(1, diff / Math.max(diff, 30));
+  } else if (mode === "lesson") {
+    const it = byNum[curSlot.pair], st = toMin(curSlot.start), en = toMin(curSlot.end);
+    const rem = Math.max(0, en - nowMin);
+    header = `ИДЁТ ПАРА · ${dispName}`;
+    title = shortName(it.subject);
+    pairTxt = `ПАРА ${curSlot.pair}${curSlot.half ? ` (${curSlot.half}/2)` : ""} · ${curSlot.start}–${curSlot.end}`;
+    room = it.room; teacher = it.teacher; note = it.note;
+    remain = `${rem} мин`;
+    if (!nextSlot) next = "Далее: Домой";
+    else if (nextSlot.pair === curSlot.pair) next = `Перерыв 5 мин · 2-я пол. (${nextSlot.start})`;
+    else { const ni = byNum[nextSlot.pair]; next = `Далее: ${shortName(ni.subject)}${ni.room ? ` (${ni.room})` : ""}`; }
+    ratio = Math.max(0.03, rem / Math.max(1, en - st));
+  } else if (mode === "break") {
+    const st = toMin(prevSlot.end), en = toMin(nextSlot.start), rem = Math.max(0, en - nowMin), tot = Math.max(1, en - st);
+    const ni = byNum[nextSlot.pair];
+    header = `${tot <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА"} · ${dispName}`;
+    title = "Перемена";
+    pairTxt = `${tot <= 5 ? "5-МИНУТКА" : "ПЕРЕМЕНА"} · ${prevSlot.end}–${nextSlot.start}`;
+    room = ni.room; teacher = ni.teacher; note = ni.note ? `Далее: ${ni.note}` : "";
+    remain = `${rem} мин`;
+    next = prevSlot.pair === nextSlot.pair ? `Продолжение: ${shortName(ni.subject)} (2/2)` : `Далее: ${shortName(ni.subject)}${ni.room ? ` (${ni.room})` : ""}`;
+    ratio = Math.max(0.03, rem / tot);
+  }
+
+  return { mode, dispKey, header, title, pairTxt, room, teacher, note, remain, next, ratio, highlightPair, activePair: mode === "lesson" && curSlot ? curSlot.pair : null, pastSet };
+}
+
+function applyThemeCss() {
+  const th = THEMES[cfg.theme] || THEMES.crimson;
+  const r = document.documentElement.style;
+  const accent = (th.light && cfg.accent.toLowerCase() === "#f4f4f5") ? "#18181b" : cfg.accent;
+  r.setProperty("--bg", th.bg);
+  r.setProperty("--card", th.card);
+  r.setProperty("--card-alt", th.cardAlt);
+  r.setProperty("--border", th.border);
+  r.setProperty("--text", th.text);
+  r.setProperty("--text-sec", th.sec);
+  r.setProperty("--text-muted", th.muted);
+  r.setProperty("--accent", accent);
+  r.setProperty("--accent-fg", isDarkHex(accent) ? "#ffffff" : "#111113");
+  r.setProperty("--success", th.success);
+  r.setProperty("--warning", th.warning);
+  r.setProperty("--card-alpha", (cfg.cardAlpha / 100).toFixed(2));
+  r.setProperty("--card-radius", cfg.cardRadius + "px");
+  r.setProperty("--border-w", cfg.borderW + "px");
+  const fontObj = FONTS.find(f => f.id === cfg.font) || FONTS[0];
+  r.setProperty("--font-family", fontObj.css);
+  r.setProperty("--font-scale", cfg.fontScale);
+  r.setProperty("--anim-dur", (0.28 * (100 / cfg.animSpeed)).toFixed(2) + "s");
+
+  document.body.classList.toggle("snow-caps", !!cfg.snowCaps);
+  document.body.classList.toggle("has-garland", !!cfg.garland);
+  document.body.classList.toggle("no-anim", !cfg.animations);
+}
+
+function loadCustomFontFromStorage() {
+  const dataUrl = localStorage.getItem(K_FONT_DATA);
+  if (!dataUrl) return;
+  try {
+    const ff = new FontFace("CustomUserFont", `url(${dataUrl})`);
+    ff.load().then(loaded => document.fonts.add(loaded)).catch(() => {});
+  } catch {}
+}
+
+function loadBgPhotoFromStorage() {
+  const dataUrl = localStorage.getItem(K_BG_PHOTO);
+  if (!dataUrl) { bgPhotoImg = null; return; }
+  const img = new Image();
+  img.onload = () => { bgPhotoImg = img; };
+  img.src = dataUrl;
+}
+
+function hasAnyOverrides() { return Object.keys(overrides).some(k => Object.keys(overrides[k] || {}).length > 0); }
+
+function renderAll() {
+  applyThemeCss();
+  const st = computeState();
+  const todayKey = DAY_KEYS[new Date().getDay()];
+  if (!selectedDay) selectedDay = st.dispKey === "sun" ? "mon" : st.dispKey;
+
+  document.getElementById("groupTitle").textContent = cfg.groupTitle;
+  const hasPhoto = !!localStorage.getItem(K_SCHED_PHOTO);
+  const hasOv = hasAnyOverrides();
+  document.getElementById("photoDot").style.display = (hasPhoto || hasOv) ? "block" : "none";
+
+  const period = (rawSchedule && rawSchedule.period) || "";
+  document.getElementById("periodSub").textContent =
+    hasOv && period ? `${period} · с правками` :
+    hasOv ? "Применены правки с фото" :
+    period || (isOnline ? "Синхронизировано" : "Офлайн-кэш");
+
+  const banner = document.getElementById("photoBanner");
+  banner.style.display = (hasPhoto || hasOv) ? "flex" : "none";
+  document.getElementById("photoBannerText").textContent = hasOv ? "Применены изменения с фото" : "Фото расписания загружено";
+
+  const th = THEMES[cfg.theme] || THEMES.crimson;
+  const activeCol = (st.mode === "break" || st.mode === "before") ? th.success : cfg.accent;
+  document.getElementById("heroDot").style.background = activeCol;
+  document.getElementById("heroHeader").textContent = st.header;
+  const now = new Date();
+  document.getElementById("heroClock").textContent = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  document.getElementById("heroTitle").textContent = st.title;
+  document.getElementById("heroPair").textContent = st.pairTxt;
+  document.getElementById("heroPair").style.color = activeCol;
+
+  const rEl = document.getElementById("heroRoom");
+  if (st.room) { rEl.textContent = /^\d+$/.test(st.room) ? `каб. ${st.room}` : st.room; rEl.style.display = "inline-block"; }
+  else rEl.style.display = "none";
+
+  const tEl = document.getElementById("heroTeacher");
+  if (st.teacher) { tEl.textContent = `Преподаватель: ${st.teacher}`; tEl.style.display = "block"; }
+  else tEl.style.display = "none";
+
+  const nEl = document.getElementById("heroNote");
+  if (st.note) { nEl.textContent = st.note; nEl.style.display = "inline-block"; }
+  else nEl.style.display = "none";
+
+  document.getElementById("heroRemain").textContent = st.remain;
+  document.getElementById("heroNext").textContent = st.next;
+  const bar = document.getElementById("heroBar");
+  bar.style.width = `${Math.round(st.ratio * 100)}%`;
+  bar.style.background = activeCol;
+
+  renderDayTabs(todayKey);
+  renderDayLessons(st, todayKey);
+  renderBells();
+}
+
+function renderDayTabs(todayKey) {
+  const wrap = document.getElementById("dayTabs");
+  wrap.querySelectorAll(".day-tab").forEach(el => el.remove());
+  const selIdx = Math.max(0, WEEK_DAYS.findIndex(([k]) => k === selectedDay));
+  document.getElementById("dayPillBg").style.transform = `translateX(${selIdx * 100}%)`;
+
+  WEEK_DAYS.forEach(([k, label], idx) => {
+    const el = document.createElement("div");
+    el.className = "day-tab" + (k === selectedDay ? " active" : "");
+    el.innerHTML = `<span>${label}</span>${k === todayKey ? '<span class="today-dot"></span>' : ''}`;
+    el.onclick = () => {
+      selectedDay = k;
+      document.getElementById("dayPillBg").style.transform = `translateX(${idx * 100}%)`;
+      renderDayTabs(todayKey);
+      renderDayLessons(computeState(), todayKey);
+    };
+    wrap.appendChild(el);
+  });
+}
+
+function renderDayLessons(st, todayKey) {
+  const dayKey = selectedDay;
+  const items = getMergedDayItems(dayKey);
+  const activeCount = items.filter(hasSubj).length;
+  const dayHasOv = overrides[dayKey] && Object.keys(overrides[dayKey]).length > 0;
+
+  document.getElementById("daySectionTitle").textContent =
+    `${DAY_NAMES[dayKey]}${dayKey === todayKey ? " · СЕГОДНЯ" : ""}${dayHasOv ? " · ПРАВКИ" : ""}`;
+  document.getElementById("dayCountLabel").textContent =
+    activeCount === 0 ? "выходной" : activeCount === 1 ? "1 пара" : activeCount <= 4 ? `${activeCount} пары` : `${activeCount} пар`;
+
+  const list = document.getElementById("lessonList");
+  list.innerHTML = "";
+  const isDisp = st.dispKey === dayKey;
+
+  if (activeCount === 0) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "padding:26px 16px;text-align:center;color:var(--text-sec)";
+    empty.innerHTML = `<div>В этот день пар нет</div><div style="margin-top:8px;color:var(--accent);font-weight:700;font-size:0.85em;cursor:pointer">+ Добавить пару вручную</div>`;
+    empty.onclick = () => openLessonModal(dayKey, { num:1, subject:"—", room:"", note:"", teacher:"", isOverridden:false });
+    list.appendChild(empty);
+    return;
+  }
+
+  items.forEach(it => {
+    const empty = !hasSubj(it);
+    const isHl = isDisp && st.highlightPair === it.num;
+    const isCur = isHl && st.activePair === it.num;
+    const isPast = !isHl && isDisp && st.pastSet.has(it.num);
+
+    const row = document.createElement("div");
+    row.className = "lesson-row" + (isHl ? " highlight" : "") + (isPast ? " past" : "") + (empty ? " empty" : "");
+    row.innerHTML = `
+      <div class="lesson-time">
+        <div class="t-start">${pairStart(it.num)}</div>
+        <div class="t-end">${pairEnd(it.num)}</div>
+      </div>
+      <div class="lesson-strip"></div>
+      <div class="lesson-mid">
+        <div class="lesson-top">
+          <span class="lesson-num">${isPast ? "✓ " : ""}ПАРА ${it.num}</span>
+          ${isHl ? `<span class="live-chip">${isCur ? "СЕЙЧАС" : "ДАЛЕЕ"}</span>` : ""}
+          ${it.isOverridden ? `<span class="ov-chip">ИЗМЕНЕНО</span>` : ""}
+        </div>
+        <div class="lesson-subj">${empty ? "Нет пары" : it.subject}</div>
+        ${(!empty && cfg.showTeachers && it.teacher) ? `<div class="lesson-teacher">${it.teacher}</div>` : ""}
+        ${(!empty && it.note) ? `<div class="note-tag">${it.note}</div>` : ""}
+      </div>
+      ${(!empty && it.room) ? `<div class="room-badge">${it.room}</div>` : ""}
+    `;
+    row.onclick = () => openLessonModal(dayKey, it);
+    list.appendChild(row);
+  });
+}
+
+function renderBells() {
+  const sec = document.getElementById("bellsSection");
+  sec.style.display = cfg.showBells ? "block" : "none";
+  if (!cfg.showBells) return;
+  const el = document.getElementById("bellsList");
+  el.innerHTML = BELL_ROWS.map(r => `
+    <div class="bell-row ${r.brk ? "is-break" : ""} ${r.lunch ? "is-lunch" : ""}">
+      <div>
+        <div class="bell-title">${r.t}</div>
+        ${!r.brk ? `<div class="bell-sub">${r.sub}</div>` : ""}
+      </div>
+      <div>
+        <div class="bell-time">${r.time}</div>
+        ${r.brk ? `<div class="bell-sub" style="text-align:right">${r.sub}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+/* === LESSON MODAL (ФИО + РЕДАКТИРОВАНИЕ) === */
+function openLessonModal(dayKey, item) {
+  const body = document.getElementById("lessonModalBody");
+  body.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div style="font-size:0.72em;font-weight:800;color:var(--accent);letter-spacing:0.08em">${DAY_NAMES[dayKey]} · ПАРА ${item.num}</div>
+        <div class="modal-title" style="margin-top:2px">${hasSubj(item) ? item.subject : "Нет пары"}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('lessonModal')">Закрыть</button>
+    </div>
+    <div class="set-card" style="background:var(--card-alt);margin-bottom:10px">
+      <div style="font-size:0.68em;font-weight:800;color:var(--text-muted);letter-spacing:0.07em">ПРЕПОДАВАТЕЛЬ (ФИО)</div>
+      <div style="margin-top:4px;font-weight:700;font-size:1.02em">${item.teacher || '<span style="color:var(--text-sec);font-weight:400;font-size:0.86em">Не указан — впиши ниже, запомнится для предмета</span>'}</div>
+    </div>
+    <div style="font-size:0.82em;color:var(--text-sec);margin-bottom:14px">${pairDetails(item.num)}${item.room ? ` · каб. ${item.room}` : ""}</div>
+    <div class="sub-lbl">Редактировать пару / ФИО</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input class="field" id="edSubj" value="${hasSubj(item) ? item.subject.replace(/"/g,"&quot;") : ""}" placeholder="Предмет (или «—» если нет)">
+      <input class="field" id="edTeacher" value="${(item.teacher||"").replace(/"/g,"&quot;")}" placeholder="ФИО преподавателя (например, Иванов И.И.)">
+      <div class="row-flex">
+        <input class="field" id="edRoom" value="${(item.room||"").replace(/"/g,"&quot;")}" placeholder="Кабинет" style="width:110px">
+        <input class="field" id="edNote" value="${(item.note||"").replace(/"/g,"&quot;")}" placeholder="Пометка (семестровая / зачёт)" style="flex:1">
+      </div>
+    </div>
+    <div class="row-flex" style="margin-top:14px">
+      <button class="btn primary" style="flex:1" id="edSave">Сохранить</button>
+      ${item.isOverridden ? `<button class="btn" id="edReset">Сброс</button>` : ""}
+    </div>
+  `;
+  document.getElementById("edSave").onclick = () => {
+    const subj = document.getElementById("edSubj").value.trim() || "—";
+    const teacher = document.getElementById("edTeacher").value.trim();
+    const room = document.getElementById("edRoom").value.trim();
+    const note = document.getElementById("edNote").value.trim();
+    if (subj !== "—" && teacher) { teacherMap[normKey(subj)] = teacher; saveTeachers(); }
+    const onlyTeacher = subj === item.subject && room === item.room && note === item.note && !item.isOverridden;
+    if (!onlyTeacher) {
+      if (!overrides[dayKey]) overrides[dayKey] = {};
+      overrides[dayKey][item.num] = { num:item.num, subject:subj, room, note, teacher };
+      saveOverrides();
+    }
+    closeModal("lessonModal");
+    renderAll();
+    toast("Сохранено");
+  };
+  const rBtn = document.getElementById("edReset");
+  if (rBtn) rBtn.onclick = () => {
+    if (overrides[dayKey]) delete overrides[dayKey][item.num];
+    saveOverrides();
+    closeModal("lessonModal");
+    renderAll();
+    toast("Возвращено с сайта");
+  };
+  openModal("lessonModal");
+}
+
+/* === PHOTO & OCR MODAL === */
+function openPhotoMenu() {
+  const hasPhoto = !!localStorage.getItem(K_SCHED_PHOTO);
+  const hasOv = hasAnyOverrides();
+  const body = document.getElementById("photoModalBody");
+  body.innerHTML = `
+    <div class="modal-head">
+      <div class="modal-title">Фото расписания и замены</div>
+      <button class="modal-close" onclick="closeModal('photoModal')">Закрыть</button>
+    </div>
+    <div style="font-size:0.84em;color:var(--text-sec);margin-bottom:14px">Загрузи фото изменений — приложение распознает пары с картинки и применит их в расписании.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn primary full" id="pmUpload">Загрузить фото и распознать уроки</button>
+      ${hasPhoto ? `<button class="btn full" id="pmReOcr">Распознать сохранённое фото ещё раз</button>` : ""}
+      ${hasPhoto ? `<button class="btn full" id="pmView">Открыть фото на весь экран</button>` : ""}
+      ${hasOv ? `<button class="btn full" id="pmClearOv">Сбросить все локальные правки</button>` : ""}
+    </div>
+  `;
+  document.getElementById("pmUpload").onclick = () => { closeModal("photoModal"); document.getElementById("inputSchedulePhoto").click(); };
+  if (hasPhoto) {
+    document.getElementById("pmReOcr").onclick = () => { closeModal("photoModal"); runOcrOnSavedPhoto(); };
+    document.getElementById("pmView").onclick = () => { closeModal("photoModal"); openPhotoViewer(); };
+  }
+  if (hasOv) {
+    document.getElementById("pmClearOv").onclick = () => {
+      overrides = {}; saveOverrides(); closeModal("photoModal"); renderAll(); toast("Правки сброшены");
+    };
+  }
+  openModal("photoModal");
+}
+
+function openPhotoViewer() {
+  const data = localStorage.getItem(K_SCHED_PHOTO);
+  if (!data) return toast("Фото не загружено");
+  document.getElementById("pvImg").src = data;
+  document.getElementById("photoViewer").classList.add("open");
+}
+
+async function runOcrOnSavedPhoto() {
+  const dataUrl = localStorage.getItem(K_SCHED_PHOTO);
+  if (!dataUrl) return toast("Сначала выбери фото");
+  const body = document.getElementById("photoModalBody");
+  body.innerHTML = `<div style="padding:20px 6px;text-align:center;font-weight:700">Распознаю расписание с фото...</div>`;
+  openModal("photoModal");
+
+  try {
+    const fd = new FormData();
+    fd.append("base64Image", dataUrl);
+    fd.append("language", "rus");
+    fd.append("isTable", "true");
+    fd.append("scale", "true");
+    fd.append("OCREngine", "2");
+    const res = await fetch("https://api.ocr.space/parse/image", {
+      method: "POST",
+      headers: { apikey: cfg.ocrKey || "helloworld" },
+      body: fd
+    });
+    const json = await res.json();
+    const raw = (json.ParsedResults || []).map(p => p.ParsedText || "").join("\n").trim();
+    const parsed = parseOcrText(raw);
+    openOcrReview(parsed, raw ? "" : "Текст не определился — можно заполнить вручную");
+  } catch (e) {
+    openOcrReview({ dayKey: selectedDay, lessons: [] }, "Нет связи с OCR — можно отредактировать вручную");
+  }
+}
+
+function parseOcrText(raw) {
+  const low = raw.toLowerCase();
+  const dayKey = low.includes("понедельник") ? "mon" : low.includes("вторник") ? "tue" : low.includes("сред") ? "wed" : low.includes("четверг") ? "thu" : low.includes("пятниц") ? "fri" : low.includes("суббот") ? "sat" : null;
+  const byPair = {};
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  for (const line of lines) {
+    let num = null, rest = line;
+    const m = line.match(/^([1-7])\s*(?:пара|п\.?|[.)\-–:])\s*(.+)$/i);
+    if (m) { num = Number(m[1]); rest = m[2].trim(); }
+    else if (/0?9[:.]00/.test(line)) num = 1;
+    else if (/10[:.]35/.test(line)) num = 2;
+    else if (/12[:.]30/.test(line)) num = 3;
+    else if (/14[:.]05/.test(line)) num = 4;
+    else if (/15[:.]40/.test(line)) num = 5;
+    if (!num) continue;
+    rest = rest.replace(/\d{1,2}[:.]\d{2}\s*[-–]?\s*(\d{1,2}[:.]\d{2})?/g, "").trim();
+    let teacher = "", room = "", note = "";
+    const pm = rest.match(/\(([^)]{3,40})\)/);
+    if (pm) { teacher = pm[1].trim(); rest = rest.replace(pm[0], " "); }
+    const rm = rest.match(/(?:каб\.?|к\.|ауд\.?)\s*(\d{1,3}[а-яa-z]?|с\.?з\.?)/i) || rest.match(/(?:\s|^)(с\.?з\.?|\d{1,3})\s*$/i);
+    if (rm) { room = rm[1].trim(); rest = rest.replace(rm[0], " "); }
+    if (/семестр/i.test(rest)) note = "семестровая";
+    else if (/зач[её]т/i.test(rest)) note = "зачёт";
+    else if (/экзамен/i.test(rest)) note = "экзамен";
+    rest = rest.replace(/\s+/g, " ").replace(/^[\s,.\-–:]+|[\s,.\-–:]+$/g, "");
+    byPair[num] = { num, subject: rest || "—", room, teacher, note };
+  }
+  return { dayKey, lessons: Object.values(byPair).sort((a,b) => a.num - b.num) };
+}
+
+function openOcrReview(parsed, errMsg) {
+  let targetDay = parsed.dayKey || selectedDay || "mon";
+  const existing = Object.fromEntries(getMergedDayItems(targetDay).map(i => [i.num, i]));
+  const rec = Object.fromEntries((parsed.lessons || []).map(i => [i.num, i]));
+  const maxP = Math.max(4, ...Object.keys(rec).map(Number), ...Object.keys(existing).map(Number));
+
+  const body = document.getElementById("photoModalBody");
+  let rowsHtml = "";
+  for (let p = 1; p <= maxP; p++) {
+    const it = rec[p] || existing[p] || { num:p, subject:"—", room:"", teacher:"", note:"" };
+    rowsHtml += `
+      <div class="sub-lbl" style="color:var(--accent)">ПАРА ${p} (${pairRange(p)})</div>
+      <div class="row-flex">
+        <input class="field ocr-subj" data-p="${p}" value="${hasSubj(it) ? it.subject.replace(/"/g,"&quot;") : ""}" placeholder="Предмет или —" style="flex:1">
+        <input class="field ocr-room" data-p="${p}" value="${(it.room||"").replace(/"/g,"&quot;")}" placeholder="Каб." style="width:72px">
+      </div>
+      <input class="field ocr-teach" data-p="${p}" value="${(it.teacher||"").replace(/"/g,"&quot;")}" placeholder="ФИО преподавателя" style="margin-top:5px">
+    `;
+  }
+  body.innerHTML = `
+    <div class="modal-head">
+      <div class="modal-title">Проверь пары с фото</div>
+      <button class="modal-close" onclick="closeModal('photoModal')">Отмена</button>
+    </div>
+    ${errMsg ? `<div style="font-size:0.8em;color:var(--warning);margin-bottom:8px">${errMsg}</div>` : ""}
+    <div class="sub-lbl">День недели</div>
+    <div class="grid-6" id="ocrDays">${WEEK_DAYS.map(([k,l]) => `<button class="chip-btn ${k===targetDay?"active":""}" data-day="${k}">${l}</button>`).join("")}</div>
+    ${rowsHtml}
+    <button class="btn primary full" id="ocrApply" style="margin-top:14px">Применить изменения</button>
+  `;
+  body.querySelectorAll("#ocrDays button").forEach(btn => {
+    btn.onclick = () => {
+      targetDay = btn.dataset.day;
+      body.querySelectorAll("#ocrDays button").forEach(b => b.classList.toggle("active", b === btn));
+    };
+  });
+  document.getElementById("ocrApply").onclick = () => {
+    if (!overrides[targetDay]) overrides[targetDay] = {};
+    for (let p = 1; p <= maxP; p++) {
+      const s = body.querySelector(`.ocr-subj[data-p="${p}"]`).value.trim() || "—";
+      const r = body.querySelector(`.ocr-room[data-p="${p}"]`).value.trim();
+      const t = body.querySelector(`.ocr-teach[data-p="${p}"]`).value.trim();
+      const prev = rec[p] || existing[p] || {};
+      overrides[targetDay][p] = { num:p, subject:s, room:r, teacher:t, note:prev.note || "" };
+      if (s !== "—" && t) teacherMap[normKey(s)] = t;
+    }
+    saveOverrides(); saveTeachers();
+    selectedDay = targetDay;
+    closeModal("photoModal");
+    renderAll();
+    toast("Расписание обновлено с фото");
+  };
+}
+
+/* === SETTINGS PANEL === */
+function renderSettings() {
+  const b = document.getElementById("settingsBody");
+  const hasBgPhoto = !!localStorage.getItem(K_BG_PHOTO);
+  const hasFont = !!localStorage.getItem(K_FONT_DATA);
+
+  b.innerHTML = `
+    <div class="set-sec-title">Темы оформления (${Object.keys(THEMES).length})</div>
+    <div class="set-card">
+      <div class="grid-3">
+        ${Object.entries(THEMES).map(([id, t]) => `
+          <button class="chip-btn ${cfg.theme===id?"active":""}" data-theme="${id}">
+            <span class="theme-swatch" style="background:linear-gradient(135deg,${t.bg} 50%,${t.accent} 50%)"></span>
+            <span>${t.title}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div class="sub-lbl">Акцентный цвет</div>
+      <div class="grid-6">
+        ${ACCENTS.map(hex => `<div class="color-dot ${cfg.accent.toLowerCase()===hex?"active":""}" data-accent="${hex}" style="background:${hex}"></div>`).join("")}
+      </div>
+      <div class="row-flex" style="margin-top:10px">
+        <input class="field" id="setHex" value="${cfg.accent}" placeholder="#FF334B" style="flex:1">
+        <button class="btn" id="btnApplyHex">OK</button>
+      </div>
+    </div>
+
+    <div class="set-sec-title">Задний фон и переливы</div>
+    <div class="set-card">
+      <div class="grid-4">
+        ${BG_MODES.map(m => `<button class="chip-btn ${cfg.bgMode===m.id?"active":""}" data-bgmode="${m.id}">${m.t}</button>`).join("")}
+      </div>
+      <div class="row-flex" style="margin-top:10px">
+        <button class="btn ${cfg.bgMode==="photo"?"primary":""}" style="flex:1" id="btnPickBg">${hasBgPhoto ? "Сменить фото фона" : "Выбрать фото на фон"}</button>
+        ${hasBgPhoto ? `<button class="btn" id="btnDelBg">Убрать</button>` : ""}
+      </div>
+      <div class="sub-lbl">Цвета перелива / градиента</div>
+      ${[1,2,3].map(idx => `
+        <div class="row-flex" style="margin-bottom:6px">
+          <span style="width:52px;font-size:0.78em;color:var(--text-sec)">Цвет ${idx}</span>
+          <div style="flex:1;display:flex;justify-content:space-between">
+            ${["#ff2a4b","#38bdf8","#6366f1","#ec4899","#10b981","#f59e0b","#a855f7"].map(hx =>
+              `<div class="color-dot ${cfg["a"+idx].toLowerCase()===hx?"active":""}" data-aidx="${idx}" data-acol="${hx}" style="width:22px;height:22px;background:${hx}"></div>`
+            ).join("")}
+          </div>
+        </div>
+      `).join("")}
+      ${sliderHtml("Яркость перелива", "sAuroraInt", cfg.auroraIntensity, 15, 100, "%")}
+      ${sliderHtml("Скорость перелива", "sAuroraSpd", cfg.auroraSpeed, 15, 220, "%")}
+      ${sliderHtml("Угол градиента", "sGradAng", cfg.gradAngle, 0, 360, "°")}
+      ${hasBgPhoto ? sliderHtml("Затемнение фото", "sPhotoDim", cfg.photoDim, 0, 90, "%") : ""}
+    </div>
+
+    <div class="set-sec-title">Частицы, снег и Новый год</div>
+    <div class="set-card">
+      <div class="grid-4">
+        ${PARTICLE_MODES.map(p => `<button class="chip-btn ${cfg.particles===p.id?"active":""}" data-pmode="${p.id}">${p.t}</button>`).join("")}
+      </div>
+      ${cfg.particles !== "none" ? `
+        ${sliderHtml("Количество частиц", "sPCount", cfg.pCount, 10, 130, "")}
+        ${sliderHtml("Скорость частиц", "sPSpeed", cfg.pSpeed, 25, 220, "%")}
+        ${sliderHtml("Размер частиц", "sPSize", cfg.pSize, 50, 180, "%")}
+      ` : ""}
+      ${toggleHtml("Снежные сугробы на блоках", "tSnow", cfg.snowCaps)}
+      ${toggleHtml("Новогодняя гирлянда сверху", "tGarland", cfg.garland)}
+    </div>
+
+    <div class="set-sec-title">Шрифты и типографика</div>
+    <div class="set-card">
+      <div class="grid-4">
+        ${FONTS.map(f => `<button class="chip-btn ${cfg.font===f.id?"active":""}" data-font="${f.id}" style="font-family:${f.css}">${f.title}</button>`).join("")}
+      </div>
+      <div class="row-flex" style="margin-top:10px">
+        <button class="btn" style="flex:1" id="btnPickFont">${hasFont ? "Загрузить другой .ttf / .otf" : "Добавить свой шрифт (.ttf / .otf)"}</button>
+        ${hasFont ? `<button class="btn" id="btnDelFont">Удалить</button>` : ""}
+      </div>
+      ${sliderHtml("Размер текста", "sFontScale", Math.round(cfg.fontScale * 100), 85, 120, "%")}
+    </div>
+
+    <div class="set-sec-title">Карточки, анимации и детали</div>
+    <div class="set-card">
+      ${sliderHtml("Скругление карточек", "sRadius", cfg.cardRadius, 6, 30, "px")}
+      ${sliderHtml("Непрозрачность карточек", "sAlpha", cfg.cardAlpha, 35, 100, "%")}
+      ${sliderHtml("Толщина рамок", "sBorderW", cfg.borderW, 0, 3, "px")}
+      ${toggleHtml("Плавные анимации", "tAnim", cfg.animations)}
+      ${cfg.animations ? sliderHtml("Скорость анимаций", "sAnimSpd", cfg.animSpeed, 40, 180, "%") : ""}
+      ${toggleHtml("Показывать ФИО в списке пар", "tTeach", cfg.showTeachers)}
+      ${toggleHtml("Блок звонков и перемен", "tBells", cfg.showBells)}
+    </div>
+
+    <div class="set-sec-title">Группа и источник данных</div>
+    <div class="set-card">
+      <div class="sub-lbl">Название группы</div>
+      <input class="field" id="setGroup" value="${cfg.groupTitle.replace(/"/g,"&quot;")}">
+      <div class="sub-lbl">Ссылка на schedule.json</div>
+      <input class="field" id="setUrl" value="${cfg.jsonUrl.replace(/"/g,"&quot;")}">
+      <div class="row-flex" style="margin-top:8px">
+        <button class="btn" style="flex:1" id="btnRepo1">raspisanie</button>
+        <button class="btn" style="flex:1" id="btnRepo2">raspisanie-2</button>
+      </div>
+      <div class="sub-lbl">OCR API ключ</div>
+      <input class="field" id="setOcr" value="${cfg.ocrKey.replace(/"/g,"&quot;")}">
+      <button class="btn primary full" id="btnSaveData" style="margin-top:12px">Сохранить и обновить расписание</button>
+    </div>
+  `;
+
+  b.querySelectorAll("[data-theme]").forEach(el => el.onclick = () => {
+    const id = el.dataset.theme, t = THEMES[id];
+    cfg.theme = id; cfg.accent = t.accent; cfg.a1 = t.a1; cfg.a2 = t.a2; cfg.a3 = t.a3;
+    if (id === "new_year" || id === "frost") { cfg.particles = "snow"; cfg.snowCaps = true; if (id === "new_year") cfg.garland = true; }
+    else if (id === "sakura") { cfg.particles = "sakura"; }
+    saveCfg(); initParticles(); renderAll(); renderSettings();
+  });
+  b.querySelectorAll("[data-accent]").forEach(el => el.onclick = () => { cfg.accent = el.dataset.accent; saveCfg(); renderAll(); renderSettings(); });
+  document.getElementById("btnApplyHex").onclick = () => {
+    let v = document.getElementById("setHex").value.trim();
+    if (!v.startsWith("#")) v = "#" + v;
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) { cfg.accent = v; saveCfg(); renderAll(); renderSettings(); }
+    else toast("Формат HEX: #RRGGBB");
+  };
+  b.querySelectorAll("[data-bgmode]").forEach(el => el.onclick = () => { cfg.bgMode = el.dataset.bgmode; saveCfg(); renderSettings(); });
+  document.getElementById("btnPickBg").onclick = () => document.getElementById("inputBgPhoto").click();
+  const delBg = document.getElementById("btnDelBg");
+  if (delBg) delBg.onclick = () => { localStorage.removeItem(K_BG_PHOTO); bgPhotoImg = null; if (cfg.bgMode === "photo") cfg.bgMode = "aurora"; saveCfg(); renderSettings(); };
+
+  b.querySelectorAll("[data-aidx]").forEach(el => el.onclick = () => { cfg["a" + el.dataset.aidx] = el.dataset.acol; saveCfg(); renderSettings(); });
+  b.querySelectorAll("[data-pmode]").forEach(el => el.onclick = () => { cfg.particles = el.dataset.pmode; saveCfg(); initParticles(); renderSettings(); });
+  b.querySelectorAll("[data-font]").forEach(el => el.onclick = () => {
+    if (el.dataset.font === "custom" && !localStorage.getItem(K_FONT_DATA)) { document.getElementById("inputCustomFont").click(); return; }
+    cfg.font = el.dataset.font; saveCfg(); renderAll(); renderSettings();
+  });
+  document.getElementById("btnPickFont").onclick = () => document.getElementById("inputCustomFont").click();
+  const delFont = document.getElementById("btnDelFont");
+  if (delFont) delFont.onclick = () => { localStorage.removeItem(K_FONT_DATA); if (cfg.font === "custom") cfg.font = "sans"; saveCfg(); renderAll(); renderSettings(); };
+
+  bindSlider("sAuroraInt", v => { cfg.auroraIntensity = v; });
+  bindSlider("sAuroraSpd", v => { cfg.auroraSpeed = v; });
+  bindSlider("sGradAng", v => { cfg.gradAngle = v; });
+  bindSlider("sPhotoDim", v => { cfg.photoDim = v; });
+  bindSlider("sPCount", v => { cfg.pCount = v; initParticles(); });
+  bindSlider("sPSpeed", v => { cfg.pSpeed = v; });
+  bindSlider("sPSize", v => { cfg.pSize = v; initParticles(); });
+  bindSlider("sFontScale", v => { cfg.fontScale = v / 100; renderAll(); });
+  bindSlider("sRadius", v => { cfg.cardRadius = v; applyThemeCss(); });
+  bindSlider("sAlpha", v => { cfg.cardAlpha = v; applyThemeCss(); });
+  bindSlider("sBorderW", v => { cfg.borderW = v; applyThemeCss(); });
+  bindSlider("sAnimSpd", v => { cfg.animSpeed = v; applyThemeCss(); });
+
+  bindToggle("tSnow", v => { cfg.snowCaps = v; applyThemeCss(); });
+  bindToggle("tGarland", v => { cfg.garland = v; applyThemeCss(); });
+  bindToggle("tAnim", v => { cfg.animations = v; applyThemeCss(); renderSettings(); });
+  bindToggle("tTeach", v => { cfg.showTeachers = v; renderAll(); });
+  bindToggle("tBells", v => { cfg.showBells = v; renderAll(); });
+
+  document.getElementById("btnRepo1").onclick = () => document.getElementById("setUrl").value = "https://intrudex812.github.io/raspisanie/schedule.json";
+  document.getElementById("btnRepo2").onclick = () => document.getElementById("setUrl").value = "https://intrudex812.github.io/raspisanie-2/schedule.json";
+  document.getElementById("btnSaveData").onclick = () => {
+    cfg.groupTitle = document.getElementById("setGroup").value.trim() || "РУ-1 / ТЭ-1";
+    cfg.jsonUrl = document.getElementById("setUrl").value.trim() || "./schedule.json";
+    cfg.ocrKey = document.getElementById("setOcr").value.trim() || "helloworld";
+    saveCfg();
+    syncSchedule();
+    toast("Настройки сохранены");
+  };
+}
+
+function sliderHtml(title, id, val, min, max, unit) {
+  return `<div class="slider-row"><div class="slider-head"><span>${title}</span><strong id="${id}Val">${val}${unit}</strong></div><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" data-unit="${unit}"></div>`;
+}
+function toggleHtml(title, id, checked) {
+  return `<div class="toggle-row"><span>${title}</span><label class="switch"><input type="checkbox" id="${id}" ${checked?"checked":""}><span class="switch-track"></span></label></div>`;
+}
+function bindSlider(id, fn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.oninput = () => {
+    const v = Number(el.value);
+    document.getElementById(id + "Val").textContent = v + el.dataset.unit;
+    fn(v); saveCfg();
+  };
+}
+function bindToggle(id, fn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.onchange = () => { fn(el.checked); saveCfg(); };
+}
+
+/* === FILE UPLOADS (COMPRESSED FOR SAFARI STORAGE) === */
+function compressImageFile(file, maxDim, quality, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * sc);
+      c.height = Math.round(img.height * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL("image/jpeg", quality));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById("inputSchedulePhoto").onchange = e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = "";
+  compressImageFile(f, 1280, 0.78, dataUrl => {
+    try { localStorage.setItem(K_SCHED_PHOTO, dataUrl); renderAll(); runOcrOnSavedPhoto(); }
+    catch { toast("Фото слишком большое для кэша Safari"); }
+  });
+};
+
+document.getElementById("inputBgPhoto").onchange = e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = "";
+  compressImageFile(f, 1100, 0.74, dataUrl => {
+    try {
+      localStorage.setItem(K_BG_PHOTO, dataUrl);
+      loadBgPhotoFromStorage();
+      cfg.bgMode = "photo"; saveCfg(); renderSettings(); toast("Фон обновлён");
+    } catch { toast("Фото слишком большое для кэша Safari"); }
+  });
+};
+
+document.getElementById("inputCustomFont").onchange = e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = "";
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      localStorage.setItem(K_FONT_DATA, reader.result);
+      loadCustomFontFromStorage();
+      cfg.font = "custom"; saveCfg(); renderAll(); renderSettings(); toast("Шрифт загружен!");
+    } catch { toast("Файл шрифта слишком большой (>2 МБ)"); }
+  };
+  reader.readAsDataURL(f);
+};
+
+/* === 60 FPS VISUAL ENGINE (BACKGROUND + PARTICLES + GARLAND) === */
+const bgC = document.getElementById("bgCanvas"), bgCtx = bgC.getContext("2d");
+const fxC = document.getElementById("fxCanvas"), fxCtx = fxC.getContext("2d");
+const gC = document.getElementById("garlandCanvas"), gCtx = gC.getContext("2d");
+let cw = 0, ch = 0, particles = [], bgPhase = 0, gPhase = 0, lastTs = 0;
+
+function resizeCanvases() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = window.innerWidth; ch = window.innerHeight;
+  [bgC, fxC, gC].forEach(c => { c.width = cw * dpr; c.height = ch * dpr; c.getContext("2d").setTransform(dpr,0,0,dpr,0,0); });
+  initParticles();
+}
+
+function initParticles() {
+  particles = [];
+  if (cfg.particles === "none") return;
+  const conf = ["#ef4444","#f59e0b","#10b981","#38bdf8","#ec4899","#a855f7"];
+  const sak = ["#fbcfe8","#f9a8d4","#f472b6","#fce7f3"];
+  const th = THEMES[cfg.theme] || THEMES.crimson;
+  for (let i = 0; i < cfg.pCount; i++) {
+    particles.push({
+      x: Math.random() * cw, y: Math.random() * ch,
+      vx: (Math.random() - 0.5) * 26, vy: 24 + Math.random() * 55,
+      size: (2 + Math.random() * 3.8) * (cfg.pSize / 100),
+      a: 0.35 + Math.random() * 0.6, ph: Math.random() * 6.28,
+      rot: Math.random() * 360, vRot: (Math.random() - 0.5) * 180,
+      col: cfg.particles === "confetti" ? conf[i % conf.length] :
+           cfg.particles === "sakura" ? sak[i % sak.length] :
+           cfg.particles === "snow" ? (th.light ? "#60a5fa" : "#ffffff") :
+           cfg.particles === "rain" ? (th.light ? "#3b82f6" : "#bae6fd") :
+           (i % 2 ? cfg.accent : "#fef3c7")
+    });
+  }
+}
+
+function drawFrame(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  const th = THEMES[cfg.theme] || THEMES.crimson;
+
+  // 1. Background
+  bgCtx.fillStyle = th.bg;
+  bgCtx.fillRect(0, 0, cw, ch);
+
+  if (cfg.bgMode === "photo" && bgPhotoImg) {
+    const sc = Math.max(cw / bgPhotoImg.width, ch / bgPhotoImg.height);
+    const dw = bgPhotoImg.width * sc, dh = bgPhotoImg.height * sc;
+    bgCtx.drawImage(bgPhotoImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    bgCtx.fillStyle = hexRgba(th.bg, cfg.photoDim / 100);
+    bgCtx.fillRect(0, 0, cw, ch);
+  } else if (cfg.bgMode === "gradient") {
+    const rad = cfg.gradAngle * Math.PI / 180;
+    const dx = Math.cos(rad) * cw * 0.6, dy = Math.sin(rad) * ch * 0.6;
+    const g = bgCtx.createLinearGradient(cw/2 - dx, ch/2 - dy, cw/2 + dx, ch/2 + dy);
+    const k = cfg.auroraIntensity / 100;
+    g.addColorStop(0, hexRgba(cfg.a1, 0.55 * k));
+    g.addColorStop(0.5, hexRgba(cfg.a2, 0.45 * k));
+    g.addColorStop(1, hexRgba(cfg.a3, 0.40 * k));
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, cw, ch);
+  } else if (cfg.bgMode === "aurora") {
+    if (cfg.animations) bgPhase += dt * 0.45 * (cfg.auroraSpeed / 100);
+    const k = (cfg.auroraIntensity / 100) * (th.light ? 0.45 : 0.62);
+    const orbs = [
+      [cw * (0.2 + 0.2 * Math.cos(bgPhase)), ch * (0.14 + 0.1 * Math.sin(bgPhase * 0.8)), cw * 0.85, cfg.a1, k],
+      [cw * (0.82 + 0.16 * Math.sin(bgPhase * 0.7)), ch * (0.64 + 0.14 * Math.cos(bgPhase * 0.9)), cw * 0.82, cfg.a2, k * 0.9],
+      [cw * (0.5 + 0.18 * Math.cos(bgPhase * 0.5 + 1.8)), ch * (0.4 + 0.15 * Math.sin(bgPhase * 0.6)), cw * 0.68, cfg.a3, k * 0.65]
+    ];
+    orbs.forEach(([x, y, r, col, a]) => {
+      const gr = bgCtx.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, hexRgba(col, a));
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      bgCtx.fillStyle = gr;
+      bgCtx.fillRect(0, 0, cw, ch);
+    });
+  }
+
+  // 2. Particles
+  fxCtx.clearRect(0, 0, cw, ch);
+  if (cfg.particles !== "none" && cfg.animations) {
+    const sp = cfg.pSpeed / 100;
+    for (const p of particles) {
+      p.ph += dt * 2.1 * sp;
+      p.rot += p.vRot * dt * sp;
+      if (cfg.particles === "rain") {
+        p.x -= 45 * dt * sp; p.y += p.vy * 5 * dt * sp;
+        if (p.y > ch + 20) { p.y = -20; p.x = Math.random() * (cw + 80); }
+        fxCtx.strokeStyle = hexRgba(p.col, p.a * 0.7); fxCtx.lineWidth = 1.4;
+        fxCtx.beginPath(); fxCtx.moveTo(p.x, p.y); fxCtx.lineTo(p.x - 3, p.y + p.size * 3.2); fxCtx.stroke();
+      } else if (cfg.particles === "stars") {
+        const tw = 0.3 + 0.7 * ((Math.sin(p.ph * 1.4) + 1) / 2);
+        fxCtx.fillStyle = hexRgba(p.col, p.a * tw);
+        fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2); fxCtx.fill();
+      } else if (cfg.particles === "fireflies") {
+        p.x += Math.sin(p.ph) * 20 * dt * sp; p.y -= p.vy * 0.55 * dt * sp;
+        if (p.y < -20) { p.y = ch + 20; p.x = Math.random() * cw; }
+        const tw = 0.4 + 0.6 * ((Math.sin(p.ph * 1.8) + 1) / 2);
+        const gr = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 3.5);
+        gr.addColorStop(0, hexRgba(p.col, p.a * tw)); gr.addColorStop(1, "rgba(0,0,0,0)");
+        fxCtx.fillStyle = gr; fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * 3.5, 0, Math.PI * 2); fxCtx.fill();
+      } else {
+        p.x += (p.vx * 0.4 + Math.sin(p.ph) * 18) * dt * sp;
+        p.y += p.vy * dt * sp;
+        if (p.y > ch + 20) { p.y = -15; p.x = Math.random() * cw; }
+        if (p.x > cw + 20) p.x = -15; if (p.x < -20) p.x = cw + 15;
+        fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot * Math.PI / 180);
+        fxCtx.fillStyle = hexRgba(p.col, p.a);
+        if (cfg.particles === "confetti") fxCtx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+        else if (cfg.particles === "sakura") { fxCtx.beginPath(); fxCtx.ellipse(0, 0, p.size * 0.7, p.size * 1.25, 0, 0, Math.PI * 2); fxCtx.fill(); }
+        else { fxCtx.beginPath(); fxCtx.arc(0, 0, p.size * 0.8, 0, Math.PI * 2); fxCtx.fill(); }
+        fxCtx.restore();
+      }
+    }
+  }
+
+  // 3. Garland
+  gCtx.clearRect(0, 0, cw, ch);
+  if (cfg.garland) {
+    if (cfg.animations) gPhase += dt * 3.2;
+    const topY = 6, sag = 15, bulbs = ["#ff4d4d","#ffd166","#2ec4b6","#38bdf8","#ff85c0"];
+    gCtx.strokeStyle = "rgba(148,163,184,0.45)"; gCtx.lineWidth = 1.5;
+    gCtx.beginPath(); gCtx.moveTo(0, topY);
+    gCtx.quadraticCurveTo(cw * 0.25, topY + sag, cw * 0.5, topY + 2);
+    gCtx.quadraticCurveTo(cw * 0.75, topY + sag, cw, topY); gCtx.stroke();
+    for (let i = 0; i < 11; i++) {
+      const t = (i + 0.5) / 11, x = t * cw, lt = t <= 0.5 ? t * 2 : (t - 0.5) * 2;
+      const y = (1-lt)*(1-lt)*topY + 2*(1-lt)*lt*(topY+sag) + lt*lt*(topY+2) + 6;
+      const tw = 0.5 + 0.5 * Math.sin(gPhase + i * 0.95), c = bulbs[i % bulbs.length];
+      const gr = gCtx.createRadialGradient(x, y, 0, x, y, 14);
+      gr.addColorStop(0, hexRgba(c, 0.75 * tw)); gr.addColorStop(1, "rgba(0,0,0,0)");
+      gCtx.fillStyle = gr; gCtx.beginPath(); gCtx.arc(x, y, 14, 0, Math.PI * 2); gCtx.fill();
+      gCtx.fillStyle = c; gCtx.beginPath(); gCtx.ellipse(x, y, 3.2, 4.4, 0, 0, Math.PI * 2); gCtx.fill();
+    }
+  }
+
+  requestAnimationFrame(drawFrame);
+}
+
+/* === SYNC & CONTROLS === */
+async function syncSchedule() {
+  const icon = document.getElementById("refreshSvg");
+  icon.classList.add("spin");
+  try {
+    const res = await fetch(`${cfg.jsonUrl}?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const json = await res.json();
+    if (json && json.days) {
+      rawSchedule = json; isOnline = true;
+      localStorage.setItem(K_SCHED, JSON.stringify(json));
+    }
+  } catch {
+    try {
+      const res = await fetch(`https://intrudex812.github.io/raspisanie/schedule.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) { rawSchedule = await res.json(); isOnline = true; localStorage.setItem(K_SCHED, JSON.stringify(rawSchedule)); }
+    } catch { isOnline = false; }
+  }
+  icon.classList.remove("spin");
+  renderAll();
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+document.getElementById("btnPhoto").onclick = openPhotoMenu;
+document.getElementById("photoBanner").onclick = openPhotoMenu;
+document.getElementById("btnRefresh").onclick = syncSchedule;
+document.getElementById("btnSettings").onclick = () => { renderSettings(); document.getElementById("settingsScreen").classList.add("open"); };
+document.getElementById("btnCloseSettings").onclick = () => document.getElementById("settingsScreen").classList.remove("open");
+document.getElementById("btnResetSettings").onclick = () => {
+  cfg = { ...DEFAULT_CFG }; saveCfg();
+  localStorage.removeItem(K_BG_PHOTO); localStorage.removeItem(K_FONT_DATA); bgPhotoImg = null;
+  initParticles(); renderAll(); renderSettings(); toast("Настройки сброшены");
+};
+document.getElementById("pvCloseBtn").onclick = () => document.getElementById("photoViewer").classList.remove("open");
+document.getElementById("pvOcrBtn").onclick = () => { document.getElementById("photoViewer").classList.remove("open"); runOcrOnSavedPhoto(); };
+["lessonModal","photoModal"].forEach(id => {
+  document.getElementById(id).onclick = e => { if (e.target.id === id) closeModal(id); };
+});
+
+window.addEventListener("resize", resizeCanvases);
+loadCustomFontFromStorage();
+loadBgPhotoFromStorage();
+resizeCanvases();
+renderAll();
+syncSchedule();
+setInterval(renderAll, 15000);
+requestAnimationFrame(drawFrame);
+</script>
+</body>
+</html>
