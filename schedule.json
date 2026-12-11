@@ -7,24 +7,28 @@
         "num": 1,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 3,
         "subject": "Русский язык",
         "room": "9",
+        "teacher": "Попова И.М",
         "note": "семестровая"
       },
       {
         "num": 4,
         "subject": "Краеведение",
         "room": "9",
+        "teacher": "Натальин В.В",
         "note": ""
       }
     ],
@@ -33,24 +37,28 @@
         "num": 1,
         "subject": "Основы безопасности и защиты Родины",
         "room": "6",
+        "teacher": "Василенко В.В",
         "note": "семестровая"
       },
       {
         "num": 2,
         "subject": "История",
         "room": "12",
+        "teacher": "Гаврилюк А.М",
         "note": ""
       },
       {
         "num": 3,
         "subject": "Литература",
         "room": "9",
+        "teacher": "П о п о в а И . М",
         "note": "семестровая"
       },
       {
         "num": 4,
         "subject": "Краеведение",
         "room": "9",
+        "teacher": "Натальин В.В",
         "note": ""
       }
     ],
@@ -59,24 +67,28 @@
         "num": 1,
         "subject": "Краеведение",
         "room": "13",
+        "teacher": "Н атальин В.В",
         "note": ""
       },
       {
         "num": 2,
         "subject": "Краеведение",
         "room": "13",
+        "teacher": "Натальин В.В",
         "note": ""
       },
       {
         "num": 3,
         "subject": "Экология",
         "room": "12",
+        "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 4,
         "subject": "Физическая культура",
         "room": "с.з",
+        "teacher": "Соколов А.С",
         "note": ""
       }
     ],
@@ -85,24 +97,28 @@
         "num": 1,
         "subject": "Экология",
         "room": "12",
+        "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 2,
         "subject": "Физика",
         "room": "6",
+        "teacher": "Тымчишин Р.Н",
         "note": ""
       },
       {
         "num": 3,
         "subject": "Математика",
         "room": "6",
+        "teacher": "Бурзун М.С",
         "note": ""
       },
       {
         "num": 4,
         "subject": "Основы проектной деятельности",
         "room": "6",
+        "teacher": "Бурзун М.С",
         "note": ""
       }
     ],
@@ -111,24 +127,28 @@
         "num": 1,
         "subject": "История",
         "room": "7",
+        "teacher": "Гаврилюк А.М",
         "note": "семестровая"
       },
       {
         "num": 2,
         "subject": "Биология",
         "room": "13",
+        "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 3,
         "subject": "Родная литература",
         "room": "",
+        "teacher": "Попова И.М",
         "note": ""
       },
       {
         "num": 4,
         "subject": "Родная литература",
         "room": "",
+        "teacher": "Попова И.М",
         "note": ""
       }
     ],
@@ -137,24 +157,28 @@
         "num": 1,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 3,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 4,
         "subject": "—",
         "room": "",
+        "teacher": "",
         "note": ""
       }
     ]
