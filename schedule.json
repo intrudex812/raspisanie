@@ -1,80 +1,110 @@
 {
-  "period": "с 14.12.2026 по 19.12.2026",
-  "pdf": "https://www.ktmops.ru/upload/medialibrary/7f5/pij0oskweh0vk7nq1o898t31o920h3m0.pdf",
+  "period": "с 07.12.2026 по 12.12.2026",
+  "pdf": "https://www.ktmops.ru/upload/medialibrary/661/yoqplrcqgm4w3zmkyqws2okso3i0exj9.pdf",
   "days": {
     "mon": [
       {
         "num": 1,
-        "subject": "Физика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "Физика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "Обществознание",
-        "room": "13",
-        "teacher": "Гаврилюк А.М",
-        "note": ""
+        "subject": "Русский язык",
+        "room": "9",
+        "teacher": "Попова И.М",
+        "note": "семестровая"
       },
       {
         "num": 4,
-        "subject": "Родная литература",
-        "room": "15",
-        "teacher": "Попова И.М",
+        "subject": "Краеведение",
+        "room": "9",
+        "teacher": "Натальин В.В",
         "note": ""
       }
     ],
     "tue": [
       {
         "num": 1,
-        "subject": "Физика",
-        "room": "13",
-        "teacher": "Тымчишин Р.Н",
-        "note": ""
+        "subject": "Основы безопасности и защиты Родины",
+        "room": "6",
+        "teacher": "Василенко В.В",
+        "note": "семестровая"
       },
       {
         "num": 2,
-        "subject": "перед ом Физика",
-        "room": "13",
-        "teacher": "Тымчишин Р.Н",
-        "note": "экзамен, консультация"
+        "subject": "История",
+        "room": "12",
+        "teacher": "Гаврилюк А.М",
+        "note": ""
       },
       {
         "num": 3,
-        "subject": "Обществознание",
-        "room": "13",
-        "teacher": "Гаврилюк А.М",
-        "note": "диф. зачёт, зачёт"
+        "subject": "Литература",
+        "room": "9",
+        "teacher": "П о п о в а И . М",
+        "note": "семестровая"
       },
       {
         "num": 4,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Краеведение",
+        "room": "9",
+        "teacher": "Натальин В.В",
         "note": ""
       }
     ],
     "wed": [
       {
         "num": 1,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Краеведение",
+        "room": "13",
+        "teacher": "Н атальин В.В",
         "note": ""
       },
       {
         "num": 2,
         "subject": "Краеведение",
-        "room": "9",
+        "room": "13",
         "teacher": "Натальин В.В",
+        "note": ""
+      },
+      {
+        "num": 3,
+        "subject": "Экология",
+        "room": "12",
+        "teacher": "Соколов А.С",
+        "note": ""
+      },
+      {
+        "num": 4,
+        "subject": "Физическая культура",
+        "room": "с.з",
+        "teacher": "Соколов А.С",
+        "note": ""
+      }
+    ],
+    "thu": [
+      {
+        "num": 1,
+        "subject": "Экология",
+        "room": "12",
+        "teacher": "Соколов А.С",
+        "note": ""
+      },
+      {
+        "num": 2,
+        "subject": "Физика",
+        "room": "6",
+        "teacher": "Тымчишин Р.Н",
         "note": ""
       },
       {
@@ -86,93 +116,63 @@
       },
       {
         "num": 4,
-        "subject": "География Биология",
-        "room": "79",
-        "teacher": "Соколов А.С",
-        "note": "семестровая"
-      }
-    ],
-    "thu": [
-      {
-        "num": 1,
-        "subject": "География",
-        "room": "9",
-        "teacher": "Соколов А.С",
-        "note": ""
-      },
-      {
-        "num": 2,
-        "subject": "Физическая культура , с . з",
-        "room": "",
-        "teacher": "Соколов А.С",
-        "note": "диф. зачёт, зачёт"
-      },
-      {
-        "num": 3,
         "subject": "Основы проектной деятельности",
-        "room": "8",
+        "room": "6",
         "teacher": "Бурзун М.С",
-        "note": ""
-      },
-      {
-        "num": 4,
-        "subject": "Родная литература",
-        "room": "8",
-        "teacher": "Попова И.М",
         "note": ""
       }
     ],
     "fri": [
       {
         "num": 1,
-        "subject": "Экология",
-        "room": "14",
-        "teacher": "Соколов А.С",
-        "note": ""
+        "subject": "История",
+        "room": "7",
+        "teacher": "Гаврилюк А.М",
+        "note": "семестровая"
       },
       {
         "num": 2,
-        "subject": "Экология",
-        "room": "14",
+        "subject": "Биология",
+        "room": "13",
         "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "Информатика",
-        "room": "6",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "Родная литература",
+        "room": "",
+        "teacher": "Попова И.М",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "перед ом Информатика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
-        "note": "экзамен, консультация"
+        "subject": "Родная литература",
+        "room": "",
+        "teacher": "Попова И.М",
+        "note": ""
       }
     ],
     "sat": [
       {
         "num": 1,
-        "subject": "География 12",
+        "subject": "—",
         "room": "",
-        "teacher": "Соколов А.С",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "География , 1 2",
+        "subject": "—",
         "room": "",
-        "teacher": "Соколов А.С",
-        "note": "семестровая"
+        "teacher": "",
+        "note": ""
       },
       {
         "num": 3,
-        "subject": "перед ом Математика 7",
+        "subject": "—",
         "room": "",
-        "teacher": "Бурзун М.С",
-        "note": "экзамен, консультация"
+        "teacher": "",
+        "note": ""
       },
       {
         "num": 4,
