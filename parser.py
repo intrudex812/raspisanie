@@ -1,8 +1,10 @@
 import json, re, urllib.request, ssl
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import pdfplumber
 
 URL = "https://www.ktmops.ru/students/raspisanie/"
+MSK = timezone(timedelta(hours=3))
+
 ctx = ssl.create_default_context()
 ctx.check_hostname = False
 ctx.verify_mode = ssl.CERT_NONE
@@ -35,16 +37,51 @@ for idx, rel_url in enumerate(pdfs):
             if "РУ-1" not in full_text or "ТЭ-1" not in full_text:
                 continue
             dates = extract_dates(full_text)
-            max_date = max(dates) if dates else datetime(2000, 1, 1).date()
-            candidates.append((max_date, idx, full_url, tmp_name, dates))
+            if dates:
+                max_date = max(dates)
+                week_dates = [d for d in dates if (max_date - d).days <= 6]
+                min_date = min(week_dates)
+            else:
+                min_date = datetime(2000, 1, 1).date()
+                max_date = min_date
+                week_dates = []
+            candidates.append((min_date, max_date, idx, full_url, tmp_name, week_dates))
     except Exception:
         continue
 
 if not candidates:
     raise RuntimeError("Не найден PDF с расписанием для РУ-1 / ТЭ-1")
 
-candidates.sort(key=lambda x: (x[0], x[1]))
-best_max_date, _, pdf_url, best_pdf_path, best_dates = candidates[-1]
+# Определяем целевую дату по Москве: переключаемся на следующую неделю только в сб после 18:00 или в вс
+now_msk = datetime.now(MSK)
+if now_msk.weekday() == 6:
+    target_date = now_msk.date() + timedelta(days=1)
+elif now_msk.weekday() == 5 and now_msk.hour >= 18:
+    target_date = now_msk.date() + timedelta(days=2)
+else:
+    target_date = now_msk.date()
+
+# 1. Ищем PDF, который покрывает текущую (целевую) неделю (с запасом до субботы, если указано Пн–Пт)
+matching = [
+    c for c in candidates
+    if c[0] <= target_date <= max(c[1], c[0] + timedelta(days=5))
+]
+
+if matching:
+    # Если на текущую неделю несколько версий PDF — берём самый свежий
+    matching.sort(key=lambda x: (x[1], x[2]))
+    chosen = matching[-1]
+else:
+    # 2. Если на целевую дату PDF нет — берём ближайшую будущую, иначе последнюю прошедшую
+    upcoming = [c for c in candidates if c[0] >= target_date]
+    if upcoming:
+        upcoming.sort(key=lambda x: (x[0], -x[2]))
+        chosen = upcoming[0]
+    else:
+        candidates.sort(key=lambda x: (x[1], x[2]))
+        chosen = candidates[-1]
+
+_, _, _, pdf_url, best_pdf_path, best_dates = chosen
 
 days_keys = ["mon", "tue", "wed", "thu", "fri", "sat"]
 day_ru = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота"]
@@ -74,11 +111,9 @@ def parse_subject_teacher_note(raw):
         if re.search(rx, raw, re.I) and label not in notes:
             notes.append(label)
 
-    # Извлекаем ФИО преподавателя из скобок до их удаления
     teachers = []
     for grp in re.findall(r"\(([^)]+)\)", raw):
         cleaned = re.sub(r"\s+", " ", grp).strip(" ,;-")
-        # Пропускаем, если в скобках была только пометка (например, "(дистант)")
         test_only_note = cleaned
         for rx, _ in NOTE_PATTERNS:
             test_only_note = re.sub(rx, "", test_only_note, flags=re.I)
