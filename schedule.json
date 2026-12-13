@@ -2,8 +2,10 @@
   "period": "с 14.12.2026 по 19.12.2026",
   "pdf": "https://www.ktmops.ru/upload/medialibrary/7f5/pij0oskweh0vk7nq1o898t31o920h3m0.pdf",
   "active_week": "2026-12-14",
-  "updated_at": "2026-12-13T22:33:53+03:00",
-  "changes": [],
+  "updated_at": "2026-12-13T23:11:00+03:00",
+  "changes": [
+    "Ср 5 пара: добавлено Биология , семестровая"
+  ],
   "days": {
     "mon": [
       {
@@ -33,6 +35,13 @@
         "room": "15",
         "teacher": "Попова И.М",
         "note": ""
+      },
+      {
+        "num": 5,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
       }
     ],
     "tue": [
@@ -59,6 +68,13 @@
       },
       {
         "num": 4,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
+      },
+      {
+        "num": 5,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -93,6 +109,13 @@
         "room": "7",
         "teacher": "Соколов А.С",
         "note": ""
+      },
+      {
+        "num": 5,
+        "subject": "Биология , семестровая",
+        "room": "9",
+        "teacher": "Соколов А.С",
+        "note": ""
       }
     ],
     "thu": [
@@ -122,6 +145,13 @@
         "subject": "Родная литература",
         "room": "8",
         "teacher": "Попова И.М",
+        "note": ""
+      },
+      {
+        "num": 5,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       }
     ],
@@ -153,6 +183,13 @@
         "room": "9",
         "teacher": "Тымчишин Р.Н",
         "note": "консультация, экзамен"
+      },
+      {
+        "num": 5,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
       }
     ],
     "sat": [
@@ -179,6 +216,13 @@
       },
       {
         "num": 4,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
+      },
+      {
+        "num": 5,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -406,6 +450,13 @@
             "room": "15",
             "teacher": "Попова И.М",
             "note": ""
+          },
+          {
+            "num": 5,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
           }
         ],
         "tue": [
@@ -432,6 +483,13 @@
           },
           {
             "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 5,
             "subject": "—",
             "room": "",
             "teacher": "",
@@ -466,6 +524,13 @@
             "room": "7",
             "teacher": "Соколов А.С",
             "note": ""
+          },
+          {
+            "num": 5,
+            "subject": "Биология , семестровая",
+            "room": "9",
+            "teacher": "Соколов А.С",
+            "note": ""
           }
         ],
         "thu": [
@@ -495,6 +560,13 @@
             "subject": "Родная литература",
             "room": "8",
             "teacher": "Попова И.М",
+            "note": ""
+          },
+          {
+            "num": 5,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
             "note": ""
           }
         ],
@@ -526,6 +598,13 @@
             "room": "9",
             "teacher": "Тымчишин Р.Н",
             "note": "консультация, экзамен"
+          },
+          {
+            "num": 5,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
           }
         ],
         "sat": [
@@ -556,10 +635,19 @@
             "room": "",
             "teacher": "",
             "note": ""
+          },
+          {
+            "num": 5,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
           }
         ]
       },
-      "changes": []
+      "changes": [
+        "Ср 5 пара: добавлено Биология , семестровая"
+      ]
     }
   }
 }
