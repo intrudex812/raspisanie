@@ -16,15 +16,15 @@ DAYS_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat"]
 DAY_RU = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота"]
 DAY_RU_SHORT = {"mon": "Пн", "tue": "Вт", "wed": "Ср", "thu": "Чт", "fri": "Пт", "sat": "Сб"}
 
-# Диапазоны старта пар в минутах от начала дня (ловит 15:35, 15:40, 15:40-17:00 и т.д.)
+# Диапазоны старта пар в минутах (исключают ложное срабатывание на время окончания 15:30, 17:00, 18:25)
 PAIR_START_RANGES = [
-    (1, 8 * 60 + 40, 9 * 60 + 30),
-    (2, 10 * 60 + 15, 11 * 60 + 5),
+    (1, 8 * 60 + 35, 9 * 60 + 30),
+    (2, 10 * 60 + 28, 11 * 60 + 10),
     (3, 12 * 60 + 10, 13 * 60 + 5),
-    (4, 13 * 60 + 45, 14 * 60 + 35),
-    (5, 15 * 60 + 20, 16 * 60 + 15),
-    (6, 16 * 60 + 45, 17 * 60 + 40),
-    (7, 18 * 60 + 10, 19 * 60 + 10),
+    (4, 13 * 60 + 58, 14 * 60 + 40),
+    (5, 15 * 60 + 34, 16 * 60 + 20),
+    (6, 17 * 60 + 2, 17 * 60 + 50),
+    (7, 18 * 60 + 27, 19 * 60 + 20),
 ]
 
 PAIR_END_MIN = {
@@ -108,12 +108,12 @@ def is_target_group_text(text):
     return ("РУ-1" in norm or "РУ 1" in norm) and ("ТЭ-1" in norm or "ТЭ 1" in norm)
 
 
-def detect_pair_from_time_token(token):
-    m = re.match(r"^\s*(\d{1,2})[:.](\d{2})", token)
+def detect_pair_from_time_line(line_text):
+    m = re.search(r"(\d{1,2})\s*[:.\-–]\s*(\d{2})", line_text)
     if not m:
         return None
     hh, mm = int(m.group(1)), int(m.group(2))
-    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+    if not (7 <= hh <= 21 and 0 <= mm <= 59):
         return None
     mins = hh * 60 + mm
     for p_num, lo, hi in PAIR_START_RANGES:
@@ -366,7 +366,6 @@ def parse_pdf_schedule(pdf_path):
     header_y = ru_words[0]["gy0"]
     header_x = ru_words[0]["x0"]
 
-    # Ищем заголовок следующей группы строго на уровне заголовка группы (не внутри ячеек предметов!)
     group_code_rx = re.compile(r"^[А-ЯЁ]{1,5}-\d")
     next_group_ys = []
     for w in all_words:
@@ -377,7 +376,6 @@ def parse_pdf_schedule(pdf_path):
             continue
         if "РУ-1" in norm_t or "ТЭ-1" in norm_t:
             continue
-        # Проверяем, что это заголовок новой таблицы (близко к x заголовка РУ-1 или на строке есть слово "группа" / "время" ниже)
         same_line_words = [
             lw for lw in all_words
             if abs(lw["gy0"] - w["gy0"]) <= 5.0
@@ -443,13 +441,25 @@ def parse_pdf_schedule(pdf_path):
 
         col_bounds.append((d_key, c_min, c_max))
 
-    # Находим якоря пар 1..7 по любому формату времени в левом столбце
+    # Группируем слова левого столбца времени по строкам
+    time_words = [
+        w for w in block_words
+        if w["x0"] < left_edge + 12.0 and w["gy0"] > day_hdr_y_mid + 3.0
+    ]
+    time_words.sort(key=lambda w: (w["gy0"], w["x0"]))
+    time_lines = []
+    for w in time_words:
+        if time_lines and abs(w["gy0"] - time_lines[-1][0]) <= 6.0:
+            time_lines[-1][1].append(w["text"])
+        else:
+            time_lines.append([w["gy0"], [w["text"]]])
+
     pair_anchors = []
-    for w in block_words:
-        if w["x0"] < left_edge + 20.0 and w["gy0"] > day_hdr_y_mid + 3.0:
-            p_num = detect_pair_from_time_token(w["text"])
-            if p_num is not None and not any(p[0] == p_num for p in pair_anchors):
-                pair_anchors.append((p_num, w["gy0"]))
+    for y_pos, tokens in time_lines:
+        line_str = " ".join(tokens)
+        p_num = detect_pair_from_time_line(line_str)
+        if p_num is not None and not any(p[0] == p_num for p in pair_anchors):
+            pair_anchors.append((p_num, y_pos))
     pair_anchors.sort(key=lambda x: x[1])
 
     if not pair_anchors:
@@ -473,11 +483,30 @@ def parse_pdf_schedule(pdf_path):
             cands = [y for y in block_h_ys if y_anchor + 6.0 <= y <= next_y - 1.0]
             y_max = max(cands) if cands else (next_y - 18.0)
         else:
-            # Для последней пары (например 5-й) берём нижнюю линию строки или конец блока
             cands = [y for y in block_h_ys if y_anchor + 10.0 <= y <= end_y + 2.0]
             y_max = min(cands) if cands else (end_y - 2.0)
 
         row_bounds.append((p_num, y_min, y_max))
+
+    # Умный добор 5-7 пар: если ниже последней найденной строки ещё есть текст в столбцах дней
+    while row_bounds and row_bounds[-1][0] < 7:
+        last_p, _, last_ymax = row_bounds[-1]
+        if last_ymax >= end_y - 10.0:
+            break
+        below_words = [
+            w for w in block_words
+            if ((w["gy0"] + w["gy1"]) / 2.0) >= last_ymax + 2.0
+            and ((w["gy0"] + w["gy1"]) / 2.0) < end_y - 2.0
+            and ((w["x0"] + w["x1"]) / 2.0) >= left_edge
+        ]
+        if not below_words:
+            break
+        next_hs = [y for y in block_h_ys if last_ymax + 12.0 <= y <= end_y + 2.0]
+        next_ymax = min(next_hs) if next_hs else (end_y - 2.0)
+        row_bounds.append((last_p + 1, last_ymax, next_ymax))
+
+    time_debug = [" ".join(t) for _, t in time_lines[:14]]
+    print(f"[DEBUG] Время: {time_debug} | строки: {[(p, round(a,1), round(b,1)) for p, a, b in row_bounds]} | end_y={round(end_y,1)}")
 
     schedule = {d: [] for d in DAYS_KEYS}
     total_non_empty = 0
@@ -530,12 +559,11 @@ def parse_pdf_schedule(pdf_path):
         "first_page_text": first_page_text,
         "full_text": full_text,
         "lesson_count": total_non_empty,
-        "max_pair": max(p[0] for p in pair_anchors),
+        "max_pair": max(p[0] for p in row_bounds),
     }
 
 
 def apply_diff_and_collect_changes(old_days, new_days):
-    """Сравнивает старую и новую версию той же недели, добавляет пометку 'замена' и список изменений."""
     changes = []
     if not isinstance(old_days, dict):
         return new_days, changes
