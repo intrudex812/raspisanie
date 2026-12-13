@@ -5,7 +5,6 @@ import ssl
 import time
 import urllib.parse
 import urllib.request
-from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 import pdfplumber
 
@@ -15,16 +14,18 @@ MSK = timezone(timedelta(hours=3))
 
 DAYS_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat"]
 DAY_RU = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота"]
+DAY_RU_SHORT = {"mon": "Пн", "tue": "Вт", "wed": "Ср", "thu": "Чт", "fri": "Пт", "sat": "Сб"}
 
-TIME_TO_PAIR = {
-    "9:00": 1, "09:00": 1, "9.00": 1, "09.00": 1,
-    "10:35": 2, "10.35": 2,
-    "12:30": 3, "12.30": 3,
-    "14:05": 4, "14.05": 4,
-    "15:40": 5, "15.40": 5,
-    "17:05": 6, "17.05": 6,
-    "18:30": 7, "18.30": 7,
-}
+# Диапазоны старта пар в минутах от начала дня (ловит 15:35, 15:40, 15:40-17:00 и т.д.)
+PAIR_START_RANGES = [
+    (1, 8 * 60 + 40, 9 * 60 + 30),
+    (2, 10 * 60 + 15, 11 * 60 + 5),
+    (3, 12 * 60 + 10, 13 * 60 + 5),
+    (4, 13 * 60 + 45, 14 * 60 + 35),
+    (5, 15 * 60 + 20, 16 * 60 + 15),
+    (6, 16 * 60 + 45, 17 * 60 + 40),
+    (7, 18 * 60 + 10, 19 * 60 + 10),
+]
 
 PAIR_END_MIN = {
     1: 10 * 60 + 25,
@@ -42,7 +43,6 @@ MONTH_MAP = {
     "сентябр": 9, "октябр": 10, "ноябр": 11, "декабр": 12,
 }
 
-# Порядок важен: сначала длинные фразы, затем одиночные термины
 NOTE_PATTERNS = [
     (r"консультац(?:ия|ии|ию)?\s+(?:перед|к|по)\s+диф(?:ференцированн\w*|\.)?\s*зач[её]т\w*", ["консультация", "диф. зачёт"]),
     (r"консультац(?:ия|ии|ию)?\s+(?:перед|к|по)\s+экзамен\w*", ["консультация", "экзамен"]),
@@ -108,10 +108,23 @@ def is_target_group_text(text):
     return ("РУ-1" in norm or "РУ 1" in norm) and ("ТЭ-1" in norm or "ТЭ 1" in norm)
 
 
+def detect_pair_from_time_token(token):
+    m = re.match(r"^\s*(\d{1,2})[:.](\d{2})", token)
+    if not m:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    mins = hh * 60 + mm
+    for p_num, lo, hi in PAIR_START_RANGES:
+        if lo <= mins <= hi:
+            return p_num
+    return None
+
+
 def extract_pdf_links(html):
     links = []
     seen = set()
-    # Ищем <a> теги с PDF, чтобы захватить и текст ссылки (там часто указаны даты недели)
     for m in re.finditer(
         r'<a[^>]+href=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\'][^>]*>(.*?)</a>',
         html,
@@ -125,7 +138,6 @@ def extract_pdf_links(html):
             seen.add(full_url)
             links.append((full_url, label))
 
-    # Резервный поиск любых ссылок на .pdf (если вёрстка без стандартного <a>)
     for m in re.finditer(r'href=["\']([^"\']*\.pdf(?:\?[^"\']*)?)["\']', html, re.I):
         full_url = urllib.parse.urljoin(URL, m.group(1).strip())
         if full_url not in seen:
@@ -149,19 +161,16 @@ def extract_dates(text, ref_year):
         return []
     found = []
 
-    # 1. DD.MM.YYYY
     for m in re.finditer(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b", text):
         d_obj = safe_date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
         if d_obj:
             found.append(d_obj)
 
-    # 2. DD.MM.YY (не часть YYYY)
     for m in re.finditer(r"\b(\d{1,2})\.(\d{1,2})\.(\d{2})(?!\d)", text):
         d_obj = safe_date(2000 + int(m.group(3)), int(m.group(2)), int(m.group(1)))
         if d_obj:
             found.append(d_obj)
 
-    # 3. DD.MM - DD.MM.YYYY или "с DD.MM по DD.MM.YYYY"
     for m in re.finditer(r"\b(\d{1,2})\.(\d{1,2})\s*(?:по|-|–|—)\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b", text):
         d1, m1, d2, m2, y_raw = m.groups()
         y2 = int(y_raw) if len(y_raw) == 4 else 2000 + int(y_raw)
@@ -171,7 +180,6 @@ def extract_dates(text, ref_year):
             if d_obj:
                 found.append(d_obj)
 
-    # 4. DD.MM - DD.MM без года
     for m in re.finditer(r"\b(\d{1,2})\.(\d{1,2})\s*(?:по|-|–|—)\s*(\d{1,2})\.(\d{1,2})(?!\.\d)", text):
         d1, m1, d2, m2 = map(int, m.groups())
         y2 = ref_year
@@ -181,7 +189,6 @@ def extract_dates(text, ref_year):
             if d_obj:
                 found.append(d_obj)
 
-    # 5. Словесные даты: "с 7 по 12 декабря 2026" / "14 декабря 2026"
     month_rx = "|".join(MONTH_MAP.keys())
     for m in re.finditer(
         rf"\b(\d{{1,2}})\s*(?:по|-|–|—)\s*(\d{{1,2}})\s+({month_rx})[а-яё]*(?:\s+(\d{{4}}))?",
@@ -208,7 +215,6 @@ def extract_dates(text, ref_year):
 
 
 def resolve_week_range(header_text, full_text, link_label, url, today):
-    """Определяет понедельник и субботу учебной недели, отсеивая посторонние даты (например, дату приказа)."""
     decoded_url = urllib.parse.unquote(url)
     pools = [
         extract_dates(header_text, today.year),
@@ -218,19 +224,16 @@ def resolve_week_range(header_text, full_text, link_label, url, today):
     ]
 
     for pool in pools:
-        # Оставляем даты в разумном окне относительно сегодня (±120 дней), если такие есть
         recent = [d for d in pool if abs((d - today).days) <= 120]
         use_pool = recent if recent else pool
         if not use_pool:
             continue
 
-        # Группируем даты по их понедельнику
         by_monday = {}
         for d in use_pool:
             mon = d - timedelta(days=d.weekday())
             by_monday.setdefault(mon, []).append(d)
 
-        # Выбираем неделю с наибольшим числом дат (при равенстве — ближайшую к сегодня)
         best_mon = max(
             by_monday.keys(),
             key=lambda mon: (
@@ -243,7 +246,6 @@ def resolve_week_range(header_text, full_text, link_label, url, today):
         sat = best_mon + timedelta(days=5)
         start_d = best_mon if len(cluster) < 2 else min(cluster[0], best_mon)
         end_d = sat if len(cluster) < 2 else max(cluster[-1], sat)
-        # Нормализуем к реальной учебной неделе Пн..Сб
         if (end_d - start_d).days > 6:
             start_d, end_d = best_mon, sat
         return best_mon, start_d, end_d
@@ -252,9 +254,7 @@ def resolve_week_range(header_text, full_text, link_label, url, today):
 
 
 def clean_hyphenation(text):
-    # Склеивает разорванные переносами слова в PDF: "литера- тура" -> "литература"
-    text = re.sub(r"([а-яёА-ЯЁ]{2,})-\s+([а-яё]{2,})", r"\1\2", text)
-    return text
+    return re.sub(r"([а-яёА-ЯЁ]{2,})-\s+([а-яё]{2,})", r"\1\2", text)
 
 
 def parse_subject_teacher_note(raw):
@@ -272,13 +272,11 @@ def parse_subject_teacher_note(raw):
         if lbl and lbl not in notes:
             notes.append(lbl)
 
-    # 1. Ищем пометки по всей строке
     for rx, labels in NOTE_PATTERNS:
         if re.search(rx, text, re.I):
             for lbl in labels:
                 add_note(lbl)
 
-    # 2. Извлекаем ФИО преподавателей из скобок (вырезая пометки, если они внутри тех же скобок)
     teachers = []
     for grp in re.findall(r"\(([^)]+)\)", text):
         cleaned = grp
@@ -290,10 +288,8 @@ def parse_subject_teacher_note(raw):
             if cleaned not in teachers:
                 teachers.append(cleaned)
 
-    # Удаляем все скобки из названия предмета
     s = re.sub(r"\([^)]*\)", " ", text)
 
-    # 3. Если ФИО было написано без скобок ("Тымчишин Р.Н." / "Соколов А. С.")
     fio_rx = r"\b([А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ]\.\s*[А-ЯЁ]\.?)"
     for m in re.finditer(fio_rx, s):
         fio = re.sub(r"\s+", " ", m.group(1)).strip(" ,;")
@@ -301,11 +297,9 @@ def parse_subject_teacher_note(raw):
             teachers.append(fio)
     s = re.sub(fio_rx, " ", s)
 
-    # 4. Удаляем все фразы пометок из названия предмета
     for rx, _ in NOTE_PATTERNS:
         s = re.sub(r"[,;:\-\s]*" + rx + r"[,;:\-\s]*", " ", s, flags=re.I)
 
-    # 5. Убираем висящие предлоги/обрывки на краях после вырезания пометок
     s = re.sub(r"\s+", " ", s).strip(" ,.;:-–—/")
     s = re.sub(r"^(?:перед|по|к|ко|на|с|со|в|во|и|для)\s+", "", s, flags=re.I)
     s = re.sub(r"\s+(?:перед|по|к|ко|на|с|со|в|во|и|для)$", "", s, flags=re.I)
@@ -353,7 +347,6 @@ def parse_pdf_schedule(pdf_path):
                 wc["x1"] = float(w["x1"])
                 all_words.append(wc)
 
-            # Собираем линии таблицы (edges включает и lines, и стороны rects)
             for edge in getattr(page, "edges", []) or []:
                 x0, x1 = float(edge["x0"]), float(edge["x1"])
                 y0, y1 = float(edge["top"]) + page_offset_y, float(edge["bottom"]) + page_offset_y
@@ -364,7 +357,6 @@ def parse_pdf_schedule(pdf_path):
 
             page_offset_y += float(page.height) + 20.0
 
-    # Находим заголовок блока РУ-1 / ТЭ-1
     ru_words = [
         w for w in all_words
         if re.search(r"РУ[-\s]?1", normalize_homoglyphs(w["text"]).upper())
@@ -372,26 +364,38 @@ def parse_pdf_schedule(pdf_path):
     if not ru_words:
         return None
     header_y = ru_words[0]["gy0"]
+    header_x = ru_words[0]["x0"]
 
-    # Находим начало следующей группы (конец нашего блока)
+    # Ищем заголовок следующей группы строго на уровне заголовка группы (не внутри ячеек предметов!)
     group_code_rx = re.compile(r"^[А-ЯЁ]{1,5}-\d")
     next_group_ys = []
     for w in all_words:
-        if w["gy0"] <= header_y + 25:
+        if w["gy0"] <= header_y + 30:
             continue
         norm_t = normalize_homoglyphs(w["text"]).upper()
-        if group_code_rx.match(norm_t) and "РУ-1" not in norm_t and "ТЭ-1" not in norm_t:
+        if not group_code_rx.match(norm_t):
+            continue
+        if "РУ-1" in norm_t or "ТЭ-1" in norm_t:
+            continue
+        # Проверяем, что это заголовок новой таблицы (близко к x заголовка РУ-1 или на строке есть слово "группа" / "время" ниже)
+        same_line_words = [
+            lw for lw in all_words
+            if abs(lw["gy0"] - w["gy0"]) <= 5.0
+        ]
+        line_text = " ".join(normalize_homoglyphs(lw["text"]).lower() for lw in same_line_words)
+        is_near_header_x = abs(w["x0"] - header_x) <= 55.0
+        is_group_line = ("групп" in line_text) or (len(same_line_words) <= 6 and is_near_header_x)
+        if is_group_line:
             next_group_ys.append(w["gy0"])
-    end_y = min(next_group_ys) if next_group_ys else page_offset_y
 
+    end_y = min(next_group_ys) if next_group_ys else page_offset_y
     block_words = [w for w in all_words if header_y + 6 <= w["gy0"] < end_y - 2]
 
-    # Заголовки дней недели в шапке блока
     day_headers = []
     for idx, d_name in enumerate(DAY_RU):
         matches = [
             w for w in block_words
-            if d_name in normalize_homoglyphs(w["text"]).lower() and w["gy0"] < header_y + 52
+            if d_name in normalize_homoglyphs(w["text"]).lower() and w["gy0"] < header_y + 55
         ]
         if matches:
             m = matches[0]
@@ -403,7 +407,6 @@ def parse_pdf_schedule(pdf_path):
 
     day_hdr_y_mid = sum((h[2] + h[3]) / 2.0 for h in day_headers) / len(day_headers)
 
-    # Вертикальные линии, пересекающие шапку дней недели (это истинные границы столбцов дней)
     header_v_xs = sorted(set(
         round(vx, 1) for vx, vy0, vy1 in v_lines
         if vy0 <= day_hdr_y_mid + 4 and vy1 >= day_hdr_y_mid - 4
@@ -411,18 +414,16 @@ def parse_pdf_schedule(pdf_path):
 
     time_hdr = [
         w for w in block_words
-        if "время" in normalize_homoglyphs(w["text"]).lower() and w["gy0"] < header_y + 52
+        if "время" in normalize_homoglyphs(w["text"]).lower() and w["gy0"] < header_y + 55
     ]
     fallback_left = (time_hdr[0]["x1"] + 2.0) if time_hdr else (day_headers[0][0] - 42.0)
 
-    # Уточняем левую границу Понедельника по вертикальной линии сетки
     left_edge = fallback_left
     if header_v_xs:
         cands = [x for x in header_v_xs if fallback_left - 12.0 <= x <= day_headers[0][0] + 4.0]
         if cands:
             left_edge = max(cands)
 
-    # Строим границы столбцов дней (привязка к линиям сетки с откатом на середину)
     col_bounds = []
     for i, (x0, x1, _, _, _, d_key) in enumerate(day_headers):
         if i == 0:
@@ -442,27 +443,23 @@ def parse_pdf_schedule(pdf_path):
 
         col_bounds.append((d_key, c_min, c_max))
 
-    # Находим якоря пар по столбцу времени
+    # Находим якоря пар 1..7 по любому формату времени в левом столбце
     pair_anchors = []
     for w in block_words:
-        if w["x0"] < left_edge + 18.0 and w["gy0"] > day_hdr_y_mid + 4.0:
-            t_clean = w["text"].strip(" -–—")
-            if t_clean in TIME_TO_PAIR:
-                p_num = TIME_TO_PAIR[t_clean]
-                if not any(p[0] == p_num for p in pair_anchors):
-                    pair_anchors.append((p_num, w["gy0"]))
+        if w["x0"] < left_edge + 20.0 and w["gy0"] > day_hdr_y_mid + 3.0:
+            p_num = detect_pair_from_time_token(w["text"])
+            if p_num is not None and not any(p[0] == p_num for p in pair_anchors):
+                pair_anchors.append((p_num, w["gy0"]))
     pair_anchors.sort(key=lambda x: x[1])
 
     if not pair_anchors:
         return None
 
-    # Горизонтальные линии сетки в пределах нашего блока
     block_h_ys = sorted(set(
         round(hy, 1) for hy, hx0, hx1 in h_lines
         if header_y <= hy <= end_y and (hx1 - hx0) >= (max_page_w * 0.35 if max_page_w else 150.0)
     ))
 
-    # Границы строк пар
     row_bounds = []
     for idx, (p_num, y_anchor) in enumerate(pair_anchors):
         if idx == 0:
@@ -476,7 +473,8 @@ def parse_pdf_schedule(pdf_path):
             cands = [y for y in block_h_ys if y_anchor + 6.0 <= y <= next_y - 1.0]
             y_max = max(cands) if cands else (next_y - 18.0)
         else:
-            cands = [y for y in block_h_ys if y_anchor + 8.0 <= y <= end_y + 2.0]
+            # Для последней пары (например 5-й) берём нижнюю линию строки или конец блока
+            cands = [y for y in block_h_ys if y_anchor + 10.0 <= y <= end_y + 2.0]
             y_max = min(cands) if cands else (end_y - 2.0)
 
         row_bounds.append((p_num, y_min, y_max))
@@ -488,12 +486,11 @@ def parse_pdf_schedule(pdf_path):
         for d_key, x_min, x_max in col_bounds:
             cell_words = [
                 w for w in block_words
-                if (y_min - 1.5) <= ((w["gy0"] + w["gy1"]) / 2.0) < (y_max + 1.0)
+                if (y_min - 1.5) <= ((w["gy0"] + w["gy1"]) / 2.0) < (y_max + 1.5)
                 and (x_min - 1.0) <= ((w["x0"] + w["x1"]) / 2.0) <= (x_max + 1.0)
             ]
             cell_words.sort(key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
 
-            # Отделяем кабинет на правом краю столбца
             room_parts = []
             subj_parts = []
             for w in cell_words:
@@ -505,8 +502,6 @@ def parse_pdf_schedule(pdf_path):
                     subj_parts.append(txt)
 
             raw_subj = " ".join(subj_parts)
-
-            # Если кабинет записан внутри текста ("каб. 14", "ауд. 7")
             if not room_parts:
                 rm = re.search(r"(?:каб\.?|ауд\.?)\s*(\d{1,3}[а-яА-Яa-zA-Z]?|с\.?з\.?)", raw_subj, re.I)
                 if rm:
@@ -535,11 +530,46 @@ def parse_pdf_schedule(pdf_path):
         "first_page_text": first_page_text,
         "full_text": full_text,
         "lesson_count": total_non_empty,
+        "max_pair": max(p[0] for p in pair_anchors),
     }
 
 
+def apply_diff_and_collect_changes(old_days, new_days):
+    """Сравнивает старую и новую версию той же недели, добавляет пометку 'замена' и список изменений."""
+    changes = []
+    if not isinstance(old_days, dict):
+        return new_days, changes
+
+    for d_key in DAYS_KEYS:
+        old_map = {int(it["num"]): it for it in old_days.get(d_key, []) if "num" in it}
+        for it in new_days.get(d_key, []):
+            p_num = int(it["num"])
+            prev = old_map.get(p_num)
+            if not prev:
+                if has_subject(it):
+                    changes.append(f"{DAY_RU_SHORT[d_key]} {p_num} пара: добавлено {it['subject']}")
+                continue
+
+            old_subj = str(prev.get("subject", "—")).strip()
+            new_subj = str(it.get("subject", "—")).strip()
+            old_room = str(prev.get("room", "")).strip()
+            new_room = str(it.get("room", "")).strip()
+
+            if old_subj != new_subj or (has_subject(it) and old_room != new_room):
+                if has_subject(it):
+                    existing_notes = [n.strip() for n in it.get("note", "").split(",") if n.strip()]
+                    if "замена" not in [n.lower() for n in existing_notes]:
+                        existing_notes.append("замена")
+                        it["note"] = ", ".join(existing_notes)
+                    room_str = f" (каб. {new_room})" if new_room else ""
+                    changes.append(f"{DAY_RU_SHORT[d_key]} {p_num} пара: {new_subj}{room_str}")
+                else:
+                    changes.append(f"{DAY_RU_SHORT[d_key]} {p_num} пара: отмена ({old_subj})")
+
+    return new_days, changes
+
+
 def load_existing_archive(today):
-    """Загружает архив недель из текущего schedule.json, чтобы старая неделя не пропала."""
     weeks = {}
     if not os.path.exists(OUTPUT_FILE):
         return weeks
@@ -550,13 +580,11 @@ def load_existing_archive(today):
     except Exception:
         return weeks
 
-    # 1. Берём уже сохранённый архив weeks
     if isinstance(old.get("weeks"), dict):
         for mon_key, entry in old["weeks"].items():
             if isinstance(entry, dict) and isinstance(entry.get("days"), dict):
                 weeks[mon_key] = entry
 
-    # 2. Мигрируем верхнеуровневый days, если раньше архива не было
     if isinstance(old.get("days"), dict) and old.get("period"):
         mon, _, _ = resolve_week_range(old["period"], "", "", "", today)
         if mon:
@@ -566,6 +594,7 @@ def load_existing_archive(today):
                     "period": old["period"],
                     "pdf": old.get("pdf", ""),
                     "days": old["days"],
+                    "changes": old.get("changes", []),
                 }
 
     return weeks
@@ -577,20 +606,17 @@ def has_subject(item):
 
 
 def should_switch_to_next_week(now_msk, current_week_entry):
-    """Решает, пора ли переключать главный экран на следующую неделю."""
-    wd = now_msk.weekday()  # 0=Пн ... 5=Сб, 6=Вс
+    wd = now_msk.weekday()
     if wd == 6:
         return True
     if wd < 5:
         return False
 
-    # Суббота: смотрим, есть ли пары в текущую субботу
     now_min = now_msk.hour * 60 + now_msk.minute
     sat_lessons = (current_week_entry or {}).get("days", {}).get("sat", [])
     active_nums = [int(it["num"]) for it in sat_lessons if has_subject(it) and "num" in it]
 
     if not active_nums:
-        # Если суббота свободная — утром ещё честно показываем свободную субботу, с 14:00 открываем следующую неделю
         return now_min >= 14 * 60
 
     last_end = max(PAIR_END_MIN.get(n, 18 * 60) for n in active_nums)
@@ -607,7 +633,6 @@ def pick_active_week(weeks, now_msk):
 
     cur_entry = weeks.get(cur_key)
     nxt_entry = weeks.get(nxt_key)
-
     want_next = should_switch_to_next_week(now_msk, cur_entry)
 
     if want_next:
@@ -619,9 +644,8 @@ def pick_active_week(weeks, now_msk):
         if cur_entry:
             return cur_key, cur_entry, "идёт текущая учебная неделя"
         if nxt_entry:
-            return nxt_key, nxt_entry, "текущая неделя отсутствует в архиве и на сайте → берём следующую"
+            return nxt_key, nxt_entry, "текущая неделя отсутствует → берём следующую"
 
-    # Резервный выбор ближайшей доступной недели
     parsed_keys = []
     for k in weeks.keys():
         try:
@@ -650,8 +674,7 @@ def main():
     weeks = load_existing_archive(today)
     print(f"[INFO] Загружено недель из архива: {sorted(weeks.keys())}")
 
-    html_bytes = fetch_bytes(URL)
-    html = html_bytes.decode("utf-8", errors="ignore")
+    html = fetch_bytes(URL).decode("utf-8", errors="ignore")
     pdf_links = extract_pdf_links(html)
     print(f"[INFO] Найдено PDF-ссылок на странице: {len(pdf_links)}")
 
@@ -659,9 +682,8 @@ def main():
     for idx, (full_url, label) in enumerate(pdf_links):
         tmp_path = f"tmp_sched_{idx}.pdf"
         try:
-            pdf_bytes = fetch_bytes(full_url)
             with open(tmp_path, "wb") as f:
-                f.write(pdf_bytes)
+                f.write(fetch_bytes(full_url))
 
             parsed = parse_pdf_schedule(tmp_path)
             if not parsed:
@@ -681,14 +703,22 @@ def main():
             mon_key = mon.isoformat()
             period_title = f"с {start_d.strftime('%d.%m.%Y')} по {end_d.strftime('%d.%m.%Y')}"
 
-            # Если на одну неделю выложено несколько PDF — более поздний в списке перезаписывает старую версию
+            old_entry = weeks.get(mon_key)
+            new_days = parsed["days"]
+            changes = []
+            if old_entry and old_entry.get("days"):
+                new_days, changes = apply_diff_and_collect_changes(old_entry["days"], new_days)
+                if not changes:
+                    changes = old_entry.get("changes", [])
+
             weeks[mon_key] = {
                 "period": period_title,
                 "pdf": full_url,
-                "days": parsed["days"],
+                "days": new_days,
+                "changes": changes[-10:],
             }
             parsed_any += 1
-            print(f"[OK] Распознана неделя {mon_key} ({period_title}), пар: {parsed['lesson_count']}")
+            print(f"[OK] Неделя {mon_key} ({period_title}), пар: {parsed['lesson_count']}, макс. пара: {parsed['max_pair']}, замен: {len(changes)}")
         except Exception as e:
             print(f"[WARN] Ошибка обработки {full_url}: {e}")
         finally:
@@ -701,7 +731,6 @@ def main():
     if not weeks:
         raise RuntimeError("Не удалось получить ни одного валидного расписания для РУ-1 / ТЭ-1")
 
-    # Храним в архиве максимум 4 свежие недели, чтобы schedule.json оставался лёгким
     sorted_keys = sorted(weeks.keys())
     if len(sorted_keys) > 4:
         for old_k in sorted_keys[:-4]:
@@ -715,6 +744,7 @@ def main():
         "pdf": active_entry.get("pdf", ""),
         "active_week": active_key,
         "updated_at": now_msk.isoformat(timespec="seconds"),
+        "changes": active_entry.get("changes", []),
         "days": active_entry["days"],
         "weeks": weeks,
     }
@@ -723,7 +753,7 @@ def main():
     with open(tmp_out, "w", encoding="utf-8") as f:
         json.dump(out_payload, f, ensure_ascii=False, indent=2)
     os.replace(tmp_out, OUTPUT_FILE)
-    print(f"[DONE] Файл {OUTPUT_FILE} успешно обновлён (новых PDF разобрано: {parsed_any}).")
+    print(f"[DONE] Файл {OUTPUT_FILE} обновлён (новых PDF: {parsed_any}).")
 
 
 if __name__ == "__main__":
