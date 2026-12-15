@@ -2,7 +2,7 @@
   "period": "с 14.12.2026 по 19.12.2026",
   "pdf": "https://www.ktmops.ru/upload/medialibrary/7f5/pij0oskweh0vk7nq1o898t31o920h3m0.pdf",
   "active_week": "2026-12-14",
-  "updated_at": "2026-12-14T16:37:42+03:00",
+  "updated_at": "2026-12-15T14:56:21+03:00",
   "changes": [
     "Ср 5 пара: добавлено Биология , семестровая"
   ],
@@ -648,6 +648,193 @@
       "changes": [
         "Ср 5 пара: добавлено Биология , семестровая"
       ]
+    },
+    "2026-12-21": {
+      "period": "с 21.12.2026 по 26.12.2026",
+      "pdf": "https://www.ktmops.ru/upload/medialibrary/608/kxt23y85klznc73zmwo287euct67rmvt.pdf",
+      "days": {
+        "mon": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "предмету Математика )",
+            "room": "",
+            "teacher": "Бурзун М.С",
+            "note": "экзамен"
+          },
+          {
+            "num": 3,
+            "subject": "), , 10:00",
+            "room": "7",
+            "teacher": "Бурзун М.С",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "tue": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "День самоподготовки",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "wed": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "предмету Физика",
+            "room": "",
+            "teacher": "Тымчишин Р.Н",
+            "note": "экзамен"
+          },
+          {
+            "num": 3,
+            "subject": "14:05",
+            "room": "8",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "thu": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "День самоподготовки",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "fri": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "предмету Информатика",
+            "room": "",
+            "teacher": "Тымчишин Р.Н",
+            "note": "экзамен"
+          },
+          {
+            "num": 3,
+            "subject": "09:00",
+            "room": "5",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "sat": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ]
+      },
+      "changes": []
     }
   }
 }
