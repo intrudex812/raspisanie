@@ -27,6 +27,16 @@ PAIR_START_RANGES = [
     (7, 18 * 60 + 27, 19 * 60 + 20),
 ]
 
+PAIR_START_MIN = {
+    1: 9 * 60 + 0,
+    2: 10 * 60 + 35,
+    3: 12 * 60 + 30,
+    4: 14 * 60 + 5,
+    5: 15 * 60 + 40,
+    6: 17 * 60 + 5,
+    7: 18 * 60 + 30,
+}
+
 PAIR_END_MIN = {
     1: 10 * 60 + 25,
     2: 12 * 60 + 0,
@@ -54,8 +64,8 @@ NOTE_PATTERNS = [
     (r"контрольн\w*\s+работ\w*", ["контрольная"]),
     (r"практическ\w*\s+работ\w*", ["практическая"]),
     (r"лабораторн\w*\s+работ\w*", ["лабораторная"]),
-    (r"(?:перед\s+|к\s+|по\s+)?экзамен(?:ом|ами|ов|ах|а|у|е|ы)?\b", ["экзамен"]),
-    (r"(?:перед\s+|к\s+|по\s+)?зач[её]т(?:ом|ами|ов|ах|а|у|е|ы)?\b", ["зачёт"]),
+    (r"(?:перед\s+|к\s+|по\s+)?экзамен(?:ом|ами|ов|ах|а|у|е|ы)?(?:\s+по\s+(?:предмету|дисциплине|курсу|модулю))?\b", ["экзамен"]),
+    (r"(?:перед\s+|к\s+|по\s+)?зач[её]т(?:ом|ами|ов|ах|а|у|е|ы)?(?:\s+по\s+(?:предмету|дисциплине|курсу|модулю))?\b", ["зачёт"]),
     (r"\bконтрольн(?:ая|ой|ую|ые)\b", ["контрольная"]),
     (r"\bпрактическ(?:ая|ой|ую|ие)\b", ["практическая"]),
     (r"\bконсультац(?:ия|ии|ию|ий)\b", ["консультация"]),
@@ -63,6 +73,12 @@ NOTE_PATTERNS = [
     (r"\bдистанцион\w*\b|\bдистант\w*\b|\bонлайн\b", ["дистант"]),
     (r"\bзамен[аы]\b", ["замена"]),
 ]
+
+MERGED_SPECIAL_RX = re.compile(
+    r"(экзамен\s+по\s+(?:предмету|дисциплине)|день\s+самоподготовки|самоподготовка|"
+    r"учебная\s+практика|производственная\s+практика|каникулы|праздничный\s+день)",
+    re.I,
+)
 
 LATIN_TO_CYR = str.maketrans({
     "A": "А", "B": "В", "C": "С", "E": "Е", "H": "Н", "K": "К",
@@ -120,6 +136,14 @@ def detect_pair_from_time_line(line_text):
         if lo <= mins <= hi:
             return p_num
     return None
+
+
+def closest_pair_for_time(time_str, allowed_pairs):
+    m = re.match(r"^(\d{1,2}):(\d{2})$", time_str or "")
+    if not m or not allowed_pairs:
+        return allowed_pairs[0] if allowed_pairs else 1
+    mins = int(m.group(1)) * 60 + int(m.group(2))
+    return min(allowed_pairs, key=lambda p: abs(PAIR_START_MIN.get(p, 9 * 60) - mins))
 
 
 def extract_pdf_links(html):
@@ -263,7 +287,7 @@ def parse_subject_teacher_note(raw):
 
     text = clean_hyphenation(raw)
     text = re.sub(r"\s+", " ", text).strip()
-    if not text or re.fullmatch(r"[-—–_.]+", text):
+    if not text or re.fullmatch(r"[-—–_.()]+", text):
         return "—", "", ""
 
     notes = []
@@ -283,12 +307,14 @@ def parse_subject_teacher_note(raw):
         for rx, _ in NOTE_PATTERNS:
             cleaned = re.sub(rx, " ", cleaned, flags=re.I)
         cleaned = re.sub(r"\b(?:1|2)\s*п/?г\.?\b", " ", cleaned, flags=re.I)
-        cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;.-–:")
+        cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;.-–:()")
         if len(cleaned) >= 3 and re.search(r"[А-ЯЁа-яё]{2,}", cleaned):
             if cleaned not in teachers:
                 teachers.append(cleaned)
 
     s = re.sub(r"\([^)]*\)", " ", text)
+    # Убираем лишние незакрытые/лишние скобки вроде "(Бурзун М.С.) ),"
+    s = re.sub(r"[()]+", " ", s)
 
     fio_rx = r"\b([А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ]\.\s*[А-ЯЁ]\.?)"
     for m in re.finditer(fio_rx, s):
@@ -300,12 +326,13 @@ def parse_subject_teacher_note(raw):
     for rx, _ in NOTE_PATTERNS:
         s = re.sub(r"[,;:\-\s]*" + rx + r"[,;:\-\s]*", " ", s, flags=re.I)
 
-    s = re.sub(r"\s+", " ", s).strip(" ,.;:-–—/")
+    s = re.sub(r"\s+", " ", s).strip(" ,.;:-–—/()")
+    s = re.sub(r"^(?:(?:перед|по|к|ко|на|с|со|в|во|и|для)\s+)?(?:предмету|дисциплине|курсу|модулю)\s+", "", s, flags=re.I)
     s = re.sub(r"^(?:перед|по|к|ко|на|с|со|в|во|и|для)\s+", "", s, flags=re.I)
     s = re.sub(r"\s+(?:перед|по|к|ко|на|с|со|в|во|и|для)$", "", s, flags=re.I)
-    s = re.sub(r"\s+", " ", s).strip(" ,.;:-–—/")
+    s = re.sub(r"\s+", " ", s).strip(" ,.;:-–—/()")
 
-    if not s or re.fullmatch(r"[-—–_.]+", s):
+    if not s or re.fullmatch(r"[-—–_.()]+", s):
         s = "—"
 
     return s, ", ".join(teachers), ", ".join(notes)
@@ -322,10 +349,75 @@ def is_room_token(token):
     ))
 
 
+def has_col_divider(all_h_lines, y_boundary, x_min, x_max):
+    col_w = x_max - x_min
+    if col_w <= 10.0:
+        return True
+    intervals = []
+    for hy, hx0, hx1 in all_h_lines:
+        if abs(hy - y_boundary) <= 5.0:
+            ov0 = max(hx0, x_min)
+            ov1 = min(hx1, x_max)
+            if ov1 > ov0:
+                intervals.append((ov0, ov1))
+    if not intervals:
+        return False
+    intervals.sort()
+    merged = [intervals[0]]
+    for a, b in intervals[1:]:
+        if a <= merged[-1][1] + 2.0:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    covered = sum(b - a for a, b in merged)
+    return covered >= col_w * 0.45
+
+
+def extract_cell_lesson(cell_words, x_max, is_merged=False):
+    cell_words = sorted(cell_words, key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
+    room_parts = []
+    subj_parts = []
+    for w in cell_words:
+        txt = w["text"].strip()
+        near_right = (not is_merged) and w["x0"] > (x_max - 30.0)
+        if near_right and is_room_token(txt):
+            room_parts.append(txt)
+        else:
+            subj_parts.append(txt)
+
+    raw_subj = " ".join(subj_parts)
+
+    # Вытаскиваем явное время (например "10:00", "14:05", "09:00")
+    explicit_time = ""
+    tm = re.search(r"\b(\d{1,2})\s*[:.]\s*(\d{2})\b", raw_subj)
+    if tm:
+        hh, mm = int(tm.group(1)), int(tm.group(2))
+        if 7 <= hh <= 21 and 0 <= mm <= 59:
+            explicit_time = f"{hh:02d}:{mm:02d}"
+            raw_subj = (raw_subj[:tm.start()] + " " + raw_subj[tm.end():]).strip()
+
+    if not room_parts:
+        rm = re.search(r"(?:каб\.?|ауд\.?)\s*(\d{1,3}[а-яА-Яa-zA-Z]?|с\.?з\.?)", raw_subj, re.I)
+        if rm:
+            room_parts.append(rm.group(1))
+            raw_subj = (raw_subj[:rm.start()] + " " + raw_subj[rm.end():]).strip()
+
+    subj_clean, teacher_clean, note_clean = parse_subject_teacher_note(raw_subj)
+    room_clean = " ".join(room_parts).replace(" ", "")
+
+    if explicit_time:
+        if note_clean:
+            note_clean = f"{note_clean} · {explicit_time}"
+        else:
+            note_clean = explicit_time
+
+    return subj_clean, room_clean, teacher_clean, note_clean, explicit_time
+
+
 def parse_pdf_schedule(pdf_path):
     all_words = []
     v_lines = []
-    h_lines = []
+    all_h_lines = []
     page_offset_y = 0.0
     max_page_w = 0.0
 
@@ -352,8 +444,8 @@ def parse_pdf_schedule(pdf_path):
                 y0, y1 = float(edge["top"]) + page_offset_y, float(edge["bottom"]) + page_offset_y
                 if abs(x1 - x0) <= 1.8 and (y1 - y0) >= 12.0:
                     v_lines.append(((x0 + x1) / 2.0, y0, y1))
-                elif abs(y1 - y0) <= 1.8 and (x1 - x0) >= 35.0:
-                    h_lines.append(((y0 + y1) / 2.0, x0, x1))
+                elif abs(y1 - y0) <= 1.8 and (x1 - x0) >= 20.0:
+                    all_h_lines.append(((y0 + y1) / 2.0, x0, x1))
 
             page_offset_y += float(page.height) + 20.0
 
@@ -441,7 +533,6 @@ def parse_pdf_schedule(pdf_path):
 
         col_bounds.append((d_key, c_min, c_max))
 
-    # Группируем слова левого столбца времени по строкам
     time_words = [
         w for w in block_words
         if w["x0"] < left_edge + 12.0 and w["gy0"] > day_hdr_y_mid + 3.0
@@ -466,7 +557,7 @@ def parse_pdf_schedule(pdf_path):
         return None
 
     block_h_ys = sorted(set(
-        round(hy, 1) for hy, hx0, hx1 in h_lines
+        round(hy, 1) for hy, hx0, hx1 in all_h_lines
         if header_y <= hy <= end_y and (hx1 - hx0) >= (max_page_w * 0.35 if max_page_w else 150.0)
     ))
 
@@ -488,7 +579,6 @@ def parse_pdf_schedule(pdf_path):
 
         row_bounds.append((p_num, y_min, y_max))
 
-    # Умный добор 5-7 пар: если ниже последней найденной строки ещё есть текст в столбцах дней
     while row_bounds and row_bounds[-1][0] < 7:
         last_p, _, last_ymax = row_bounds[-1]
         if last_ymax >= end_y - 10.0:
@@ -508,48 +598,102 @@ def parse_pdf_schedule(pdf_path):
     time_debug = [" ".join(t) for _, t in time_lines[:14]]
     print(f"[DEBUG] Время: {time_debug} | строки: {[(p, round(a,1), round(b,1)) for p, a, b in row_bounds]} | end_y={round(end_y,1)}")
 
+    table_h_lines = [
+        (hy, hx0, hx1) for hy, hx0, hx1 in all_h_lines
+        if row_bounds[0][1] - 5.0 <= hy <= row_bounds[-1][2] + 5.0
+    ]
+
     schedule = {d: [] for d in DAYS_KEYS}
     total_non_empty = 0
 
-    for p_num, y_min, y_max in row_bounds:
-        for d_key, x_min, x_max in col_bounds:
-            cell_words = [
-                w for w in block_words
-                if (y_min - 1.5) <= ((w["gy0"] + w["gy1"]) / 2.0) < (y_max + 1.5)
-                and (x_min - 1.0) <= ((w["x0"] + w["x1"]) / 2.0) <= (x_max + 1.0)
-            ]
-            cell_words.sort(key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
+    for d_key, x_min, x_max in col_bounds:
+        col_words = [
+            w for w in block_words
+            if (row_bounds[0][1] - 1.5) <= ((w["gy0"] + w["gy1"]) / 2.0) < (row_bounds[-1][2] + 1.5)
+            and (x_min - 1.0) <= ((w["x0"] + w["x1"]) / 2.0) <= (x_max + 1.0)
+        ]
+        col_text_full = " ".join(
+            w["text"] for w in sorted(col_words, key=lambda w: (round(w["gy0"] / 4.0), w["x0"]))
+        )
 
-            room_parts = []
-            subj_parts = []
-            for w in cell_words:
-                txt = w["text"].strip()
-                near_right = w["x0"] > (x_max - 30.0)
-                if near_right and is_room_token(txt):
-                    room_parts.append(txt)
+        # Проверяем, объединён ли весь столбец (экзамены, день самоподготовки, практика)
+        has_any_internal_div = any(
+            has_col_divider(table_h_lines, row_bounds[i][2], x_min, x_max)
+            for i in range(len(row_bounds) - 1)
+        )
+        is_full_col_merged = (
+            len(row_bounds) > 1
+            and (
+                (bool(table_h_lines) and not has_any_internal_div)
+                or bool(MERGED_SPECIAL_RX.search(col_text_full))
+            )
+        )
+
+        if is_full_col_merged:
+            subj_clean, room_clean, teacher_clean, note_clean, explicit_time = extract_cell_lesson(
+                col_words, x_max, is_merged=True
+            )
+            all_p_nums = [r[0] for r in row_bounds]
+            target_pair = closest_pair_for_time(explicit_time, all_p_nums) if explicit_time else all_p_nums[0]
+
+            for p_num, _, _ in row_bounds:
+                if p_num == target_pair and subj_clean != "—":
+                    total_non_empty += 1
+                    schedule[d_key].append({
+                        "num": p_num,
+                        "subject": subj_clean,
+                        "room": room_clean,
+                        "teacher": teacher_clean,
+                        "note": note_clean,
+                    })
                 else:
-                    subj_parts.append(txt)
+                    schedule[d_key].append({
+                        "num": p_num,
+                        "subject": "—",
+                        "room": "",
+                        "teacher": "",
+                        "note": "",
+                    })
+            continue
 
-            raw_subj = " ".join(subj_parts)
-            if not room_parts:
-                rm = re.search(r"(?:каб\.?|ауд\.?)\s*(\d{1,3}[а-яА-Яa-zA-Z]?|с\.?з\.?)", raw_subj, re.I)
-                if rm:
-                    room_parts.append(rm.group(1))
-                    raw_subj = (raw_subj[:rm.start()] + " " + raw_subj[rm.end():]).strip()
+        # Обычный день (построчный разбор с поддержкой частичных вертикальных объединений)
+        spans = []
+        for i, (p_num, y_min, y_max) in enumerate(row_bounds):
+            if i > 0 and table_h_lines and not has_col_divider(table_h_lines, row_bounds[i - 1][2], x_min, x_max):
+                spans[-1]["pairs"].append(p_num)
+                spans[-1]["y_max"] = y_max
+            else:
+                spans.append({"pairs": [p_num], "y_min": y_min, "y_max": y_max})
 
-            subj_clean, teacher_clean, note_clean = parse_subject_teacher_note(raw_subj)
-            room_clean = " ".join(room_parts).replace(" ", "")
+        for sp in spans:
+            cell_words = [
+                w for w in col_words
+                if (sp["y_min"] - 1.5) <= ((w["gy0"] + w["gy1"]) / 2.0) < (sp["y_max"] + 1.5)
+            ]
+            is_multi = len(sp["pairs"]) > 1
+            subj_clean, room_clean, teacher_clean, note_clean, explicit_time = extract_cell_lesson(
+                cell_words, x_max, is_merged=is_multi
+            )
+            target_pair = closest_pair_for_time(explicit_time, sp["pairs"]) if (is_multi and explicit_time) else sp["pairs"][0]
 
-            if subj_clean != "—":
-                total_non_empty += 1
-
-            schedule[d_key].append({
-                "num": p_num,
-                "subject": subj_clean,
-                "room": room_clean,
-                "teacher": teacher_clean,
-                "note": note_clean,
-            })
+            for p_num in sp["pairs"]:
+                if (not is_multi or p_num == target_pair) and subj_clean != "—":
+                    total_non_empty += 1
+                    schedule[d_key].append({
+                        "num": p_num,
+                        "subject": subj_clean,
+                        "room": room_clean,
+                        "teacher": teacher_clean,
+                        "note": note_clean,
+                    })
+                else:
+                    schedule[d_key].append({
+                        "num": p_num,
+                        "subject": "—",
+                        "room": "",
+                        "teacher": "",
+                        "note": "",
+                    })
 
     if total_non_empty == 0:
         return None
@@ -585,10 +729,12 @@ def apply_diff_and_collect_changes(old_days, new_days):
 
             if old_subj != new_subj or (has_subject(it) and old_room != new_room):
                 if has_subject(it):
-                    existing_notes = [n.strip() for n in it.get("note", "").split(",") if n.strip()]
-                    if "замена" not in [n.lower() for n in existing_notes]:
-                        existing_notes.append("замена")
-                        it["note"] = ", ".join(existing_notes)
+                    note_low = it.get("note", "").lower()
+                    if "экзамен" not in note_low and "самоподготов" not in new_subj.lower():
+                        existing_notes = [n.strip() for n in it.get("note", "").split(",") if n.strip()]
+                        if "замена" not in [n.lower() for n in existing_notes]:
+                            existing_notes.append("замена")
+                            it["note"] = ", ".join(existing_notes)
                     room_str = f" (каб. {new_room})" if new_room else ""
                     changes.append(f"{DAY_RU_SHORT[d_key]} {p_num} пара: {new_subj}{room_str}")
                 else:
