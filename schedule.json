@@ -1,43 +1,45 @@
 {
-  "period": "с 14.12.2026 по 19.12.2026",
-  "pdf": "https://www.ktmops.ru/upload/medialibrary/7f5/pij0oskweh0vk7nq1o898t31o920h3m0.pdf",
-  "active_week": "2026-12-14",
-  "updated_at": "2026-12-19T07:47:35+03:00",
+  "period": "с 21.12.2026 по 26.12.2026",
+  "pdf": "https://www.ktmops.ru/upload/medialibrary/1ee/q3zj27pomqaqhs489rqz2aqw3ynsbvsf.pdf",
+  "active_week": "2026-12-21",
+  "updated_at": "2026-12-19T14:47:57+03:00",
   "changes": [
-    "Ср 5 пара: добавлено Биология , семестровая"
+    "Вт 1 пара: День самоподготовки",
+    "Вт 2 пара: отмена (День самоподготовки)",
+    "Ср 2 пара: отмена (предмету Физика)",
+    "Ср 3 пара: отмена (14:05)",
+    "Ср 4 пара: Физика (каб. 8)",
+    "Чт 1 пара: День самоподготовки",
+    "Чт 2 пара: отмена (День самоподготовки)",
+    "Пт 1 пара: Информатика (каб. 5)",
+    "Пт 2 пара: отмена (предмету Информатика)",
+    "Пт 3 пара: отмена (09:00)"
   ],
   "days": {
     "mon": [
       {
         "num": 1,
-        "subject": "Физика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "Физика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
-        "note": ""
+        "subject": "Математика",
+        "room": "7",
+        "teacher": "Бурзун М.С",
+        "note": "экзамен · 10:00"
       },
       {
         "num": 3,
-        "subject": "Обществознание",
-        "room": "13",
-        "teacher": "Гаврилюк А.М",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "Родная литература",
-        "room": "15",
-        "teacher": "Попова И.М",
-        "note": ""
-      },
-      {
-        "num": 5,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -47,34 +49,27 @@
     "tue": [
       {
         "num": 1,
-        "subject": "Физика",
-        "room": "13",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "День самоподготовки",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "Физика",
-        "room": "13",
-        "teacher": "Тымчишин Р.Н",
-        "note": "консультация, экзамен"
-      },
-      {
-        "num": 3,
-        "subject": "Обществознание",
-        "room": "13",
-        "teacher": "Гаврилюк А.М",
-        "note": "диф. зачёт, зачёт"
-      },
-      {
-        "num": 4,
         "subject": "—",
         "room": "",
         "teacher": "",
         "note": ""
       },
       {
-        "num": 5,
+        "num": 3,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
+      },
+      {
+        "num": 4,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -91,64 +86,50 @@
       },
       {
         "num": 2,
-        "subject": "Краеведение",
-        "room": "9",
-        "teacher": "Натальин В.В",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "Математика",
-        "room": "6",
-        "teacher": "Бурзун М.С",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "География",
-        "room": "7",
-        "teacher": "Соколов А.С",
-        "note": ""
-      },
-      {
-        "num": 5,
-        "subject": "Биология , семестровая",
-        "room": "9",
-        "teacher": "Соколов А.С",
-        "note": ""
+        "subject": "Физика",
+        "room": "8",
+        "teacher": "Тымчишин Р.Н",
+        "note": "экзамен · 14:05"
       }
     ],
     "thu": [
       {
         "num": 1,
-        "subject": "География",
-        "room": "9",
-        "teacher": "Соколов А.С",
+        "subject": "День самоподготовки",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "Физическая культура , с . з",
+        "subject": "—",
         "room": "",
-        "teacher": "Соколов А.С",
-        "note": "диф. зачёт, зачёт"
+        "teacher": "",
+        "note": ""
       },
       {
         "num": 3,
-        "subject": "Основы проектной деятельности",
-        "room": "8",
-        "teacher": "Бурзун М.С",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "Родная литература",
-        "room": "8",
-        "teacher": "Попова И.М",
-        "note": ""
-      },
-      {
-        "num": 5,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -158,34 +139,27 @@
     "fri": [
       {
         "num": 1,
-        "subject": "Экология",
-        "room": "14",
-        "teacher": "Соколов А.С",
-        "note": ""
+        "subject": "Информатика",
+        "room": "5",
+        "teacher": "Тымчишин Р.Н",
+        "note": "экзамен · 09:00"
       },
       {
         "num": 2,
-        "subject": "Экология",
-        "room": "14",
-        "teacher": "Соколов А.С",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "Информатика",
-        "room": "6",
-        "teacher": "Тымчишин Р.Н",
+        "subject": "—",
+        "room": "",
+        "teacher": "",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "Информатика",
-        "room": "9",
-        "teacher": "Тымчишин Р.Н",
-        "note": "консультация, экзамен"
-      },
-      {
-        "num": 5,
         "subject": "—",
         "room": "",
         "teacher": "",
@@ -195,34 +169,27 @@
     "sat": [
       {
         "num": 1,
-        "subject": "География",
-        "room": "12",
-        "teacher": "Соколов А.С",
-        "note": ""
-      },
-      {
-        "num": 2,
-        "subject": "География , семестровая",
-        "room": "12",
-        "teacher": "Соколов А.С",
-        "note": ""
-      },
-      {
-        "num": 3,
-        "subject": "Математика",
-        "room": "7",
-        "teacher": "Бурзун М.С",
-        "note": "консультация, экзамен"
-      },
-      {
-        "num": 4,
         "subject": "—",
         "room": "",
         "teacher": "",
         "note": ""
       },
       {
-        "num": 5,
+        "num": 2,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
+      },
+      {
+        "num": 3,
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
+      },
+      {
+        "num": 4,
         "subject": "—",
         "room": "",
         "teacher": "",
