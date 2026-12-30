@@ -1,41 +1,30 @@
 {
-  "period": "с 21.12.2026 по 26.12.2026",
-  "pdf": "https://www.ktmops.ru/upload/medialibrary/1ee/q3zj27pomqaqhs489rqz2aqw3ynsbvsf.pdf",
-  "active_week": "2026-12-21",
-  "updated_at": "2026-12-30T08:52:01+03:00",
-  "changes": [
-    "Вт 1 пара: День самоподготовки",
-    "Вт 2 пара: отмена (День самоподготовки)",
-    "Ср 2 пара: отмена (предмету Физика)",
-    "Ср 3 пара: отмена (14:05)",
-    "Ср 4 пара: Физика (каб. 8)",
-    "Чт 1 пара: День самоподготовки",
-    "Чт 2 пара: отмена (День самоподготовки)",
-    "Пт 1 пара: Информатика (каб. 5)",
-    "Пт 2 пара: отмена (предмету Информатика)",
-    "Пт 3 пара: отмена (09:00)"
-  ],
+  "period": "с 11.01.2027 по 16.01.2027",
+  "pdf": "https://www.ktmops.ru/upload/medialibrary/16e/x6ynmleksm2yctny3hw7gcog6f4d1o6g.pdf",
+  "active_week": "2027-01-11",
+  "updated_at": "2026-12-30T16:58:09+03:00",
+  "changes": [],
   "days": {
     "mon": [
       {
         "num": 1,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Биология",
+        "room": "9",
+        "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "Математика",
-        "room": "7",
-        "teacher": "Бурзун М.С",
-        "note": "экзамен · 10:00"
+        "subject": "Физика",
+        "room": "9",
+        "teacher": "Тымчишин Р.Н",
+        "note": ""
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Русский язык",
+        "room": "9",
+        "teacher": "Попова И.М",
         "note": ""
       },
       {
@@ -49,23 +38,23 @@
     "tue": [
       {
         "num": 1,
-        "subject": "День самоподготовки",
-        "room": "",
-        "teacher": "",
+        "subject": "Информатика",
+        "room": "6",
+        "teacher": "Тымчишин Р.Н",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Математика",
+        "room": "8",
+        "teacher": "Бурзун М.С",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Литература",
+        "room": "8",
+        "teacher": "Попова И.М",
         "note": ""
       },
       {
@@ -79,90 +68,90 @@
     "wed": [
       {
         "num": 1,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Экология",
+        "room": "12",
+        "teacher": "Соколов А.С",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Физика",
+        "room": "12",
+        "teacher": "Тымчишин Р.Н",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Информатика",
+        "room": "6",
+        "teacher": "Тымчишин Р.Н",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "Физика",
-        "room": "8",
-        "teacher": "Тымчишин Р.Н",
-        "note": "экзамен · 14:05"
+        "subject": "—",
+        "room": "",
+        "teacher": "",
+        "note": ""
       }
     ],
     "thu": [
       {
         "num": 1,
-        "subject": "День самоподготовки",
-        "room": "",
-        "teacher": "",
+        "subject": "История",
+        "room": "12",
+        "teacher": "Натальин В.В",
         "note": ""
       },
       {
         "num": 2,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Иностранный язык",
+        "room": "12",
+        "teacher": "Прокудина Н.С",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Основы проектной деятельности",
+        "room": "5",
+        "teacher": "Бурзун М.С",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Русский язык",
+        "room": "12",
+        "teacher": "Попова И.М",
         "note": ""
       }
     ],
     "fri": [
       {
         "num": 1,
-        "subject": "Информатика",
-        "room": "5",
-        "teacher": "Тымчишин Р.Н",
-        "note": "экзамен · 09:00"
+        "subject": "Основы безопасности и защиты Родины",
+        "room": "12",
+        "teacher": "Василенко В.В",
+        "note": ""
       },
       {
         "num": 2,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Математика",
+        "room": "8",
+        "teacher": "Бурзун М.С",
         "note": ""
       },
       {
         "num": 3,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Литература",
+        "room": "8",
+        "teacher": "Попова И.М",
         "note": ""
       },
       {
         "num": 4,
-        "subject": "—",
-        "room": "",
-        "teacher": "",
+        "subject": "Физическая культура",
+        "room": "с.з",
+        "teacher": "Соколов А.С",
         "note": ""
       }
     ],
@@ -813,6 +802,193 @@
         "Пт 2 пара: отмена (предмету Информатика)",
         "Пт 3 пара: отмена (09:00)"
       ]
+    },
+    "2027-01-11": {
+      "period": "с 11.01.2027 по 16.01.2027",
+      "pdf": "https://www.ktmops.ru/upload/medialibrary/16e/x6ynmleksm2yctny3hw7gcog6f4d1o6g.pdf",
+      "days": {
+        "mon": [
+          {
+            "num": 1,
+            "subject": "Биология",
+            "room": "9",
+            "teacher": "Соколов А.С",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "Физика",
+            "room": "9",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "Русский язык",
+            "room": "9",
+            "teacher": "Попова И.М",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "tue": [
+          {
+            "num": 1,
+            "subject": "Информатика",
+            "room": "6",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "Математика",
+            "room": "8",
+            "teacher": "Бурзун М.С",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "Литература",
+            "room": "8",
+            "teacher": "Попова И.М",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "wed": [
+          {
+            "num": 1,
+            "subject": "Экология",
+            "room": "12",
+            "teacher": "Соколов А.С",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "Физика",
+            "room": "12",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "Информатика",
+            "room": "6",
+            "teacher": "Тымчишин Р.Н",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ],
+        "thu": [
+          {
+            "num": 1,
+            "subject": "История",
+            "room": "12",
+            "teacher": "Натальин В.В",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "Иностранный язык",
+            "room": "12",
+            "teacher": "Прокудина Н.С",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "Основы проектной деятельности",
+            "room": "5",
+            "teacher": "Бурзун М.С",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "Русский язык",
+            "room": "12",
+            "teacher": "Попова И.М",
+            "note": ""
+          }
+        ],
+        "fri": [
+          {
+            "num": 1,
+            "subject": "Основы безопасности и защиты Родины",
+            "room": "12",
+            "teacher": "Василенко В.В",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "Математика",
+            "room": "8",
+            "teacher": "Бурзун М.С",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "Литература",
+            "room": "8",
+            "teacher": "Попова И.М",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "Физическая культура",
+            "room": "с.з",
+            "teacher": "Соколов А.С",
+            "note": ""
+          }
+        ],
+        "sat": [
+          {
+            "num": 1,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 2,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 3,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          },
+          {
+            "num": 4,
+            "subject": "—",
+            "room": "",
+            "teacher": "",
+            "note": ""
+          }
+        ]
+      },
+      "changes": []
     }
   }
 }
